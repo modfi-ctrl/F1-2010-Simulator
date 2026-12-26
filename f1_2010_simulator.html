@@ -1,0 +1,4218 @@
+```html
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>F1 Racing Simulator 2010</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: rgba(10, 15, 28, 0.88);
+    --border: rgba(255, 255, 255, 0.14);
+    --red: #e10600;
+    --gold: #facc15;
+    --teal: #14b8a6;
+    --green: #22c55e;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    touch-action: none;
+  }
+
+  #canvas-container {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* ================= MENU OVERLAY ================= */
+  #menu-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    background: linear-gradient(90deg, rgba(5, 8, 18, 0.72) 0%, rgba(5, 8, 18, 0.15) 48%, rgba(5, 8, 18, 0.25) 100%);
+  }
+
+  .menu-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    pointer-events: auto;
+    padding-left: 44px; /* Ruang selamat dari butang X pada mobile preview */
+    flex-wrap: wrap;
+  }
+
+  .brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-badge {
+    background: linear-gradient(135deg, #e10600, #991b1b);
+    color: #fff;
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 900;
+    font-size: 14px;
+    padding: 7px 12px;
+    border-radius: 9px;
+    letter-spacing: 1px;
+    box-shadow: 0 4px 18px rgba(225, 6, 0, 0.45);
+  }
+
+  .brand-title {
+    display: flex;
+    flex-direction: column;
+  }
+  .brand-title h1 {
+    margin: 0;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    line-height: 1.1;
+  }
+  .brand-title span {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn-ghost {
+    background: rgba(15, 23, 42, 0.85);
+    color: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition: all 0.15s ease;
+  }
+  .btn-ghost:hover {
+    background: rgba(30, 41, 59, 0.95);
+    border-color: rgba(255, 255, 255, 0.35);
+  }
+
+  .menu-main {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px;
+    flex: 1;
+    margin-top: 8px;
+    min-height: 0;
+  }
+
+  .setup-card {
+    pointer-events: auto;
+    width: min(310px, 46vw);
+    max-height: calc(100vh - 90px);
+    overflow-y: auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--red);
+    border-radius: 14px;
+    padding: 12px 14px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  }
+
+  .field-group {
+    margin-bottom: 9px;
+  }
+  .field-group label {
+    display: block;
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--muted);
+    letter-spacing: 0.9px;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+  .field-group select {
+    width: 100%;
+    background: rgba(2, 6, 23, 0.92);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    outline: none;
+  }
+  .field-group select:focus {
+    border-color: var(--red);
+  }
+
+  .row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .btn-start {
+    width: 100%;
+    margin-top: 6px;
+    padding: 11px 14px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #ef4444, #b91c1c);
+    color: #fff;
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 900;
+    font-size: 14px;
+    letter-spacing: 1.2px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(225, 6, 0, 0.45);
+    transition: transform 0.12s ease, filter 0.12s ease;
+  }
+  .btn-start:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  .btn-start:active { transform: translateY(1px); }
+
+  .garage-info-card {
+    pointer-events: auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 16px;
+    text-align: right;
+    backdrop-filter: blur(10px);
+    max-width: 300px;
+  }
+  .garage-team {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+  }
+  .garage-driver {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--gold);
+    margin-top: 2px;
+  }
+  .garage-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* ================= RACE HUD ================= */
+  #hud-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    pointer-events: none;
+    padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+
+  .hud-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    padding-left: 44px;
+  }
+
+  .hud-race-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--red);
+    border-radius: 10px;
+    padding: 6px 12px;
+    backdrop-filter: blur(8px);
+  }
+  .pos-box {
+    display: flex;
+    align-items: baseline;
+    gap: 2px;
+  }
+  .pos-main {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--gold);
+  }
+  .pos-total {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .race-meta {
+    display: flex;
+    flex-direction: column;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+  .race-meta strong {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.6px;
+  }
+  .race-meta span {
+    color: #cbd5e1;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+  }
+
+  .hud-actions {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .hud-btn {
+    background: rgba(15, 23, 42, 0.86);
+    color: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+  }
+  .hud-btn.active {
+    background: rgba(20, 184, 166, 0.25);
+    border-color: var(--teal);
+    color: #5eead4;
+  }
+
+  #minimap-wrap {
+    position: fixed;
+    left: max(12px, env(safe-area-inset-left));
+    top: 66px;
+    width: 118px;
+    height: 118px;
+    background: rgba(10, 15, 28, 0.78);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px;
+    backdrop-filter: blur(8px);
+  }
+  #minimap-canvas {
+    width: 100%;
+    height: 100%;
+  }
+
+  #leaderboard-box {
+    position: fixed;
+    right: max(12px, env(safe-area-inset-right));
+    top: 62px;
+    width: 152px;
+    background: rgba(10, 15, 28, 0.8);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 8px;
+    font-size: 10px;
+    backdrop-filter: blur(8px);
+  }
+  .lb-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 4px;
+    border-radius: 4px;
+    margin-bottom: 1px;
+    font-weight: 700;
+  }
+  .lb-row.me {
+    background: rgba(225, 6, 0, 0.35);
+    color: #fff;
+  }
+  .lb-left {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .lb-bar {
+    width: 3px;
+    height: 11px;
+    border-radius: 2px;
+  }
+
+  /* Start Lights */
+  #start-lights {
+    display: none;
+    position: fixed;
+    top: 22%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(7, 10, 18, 0.94);
+    border: 2px solid rgba(255, 255, 255, 0.16);
+    border-radius: 14px;
+    padding: 12px 18px;
+    gap: 12px;
+    z-index: 20;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.7);
+  }
+  .s-light {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #27272a;
+    border: 2px solid #3f3f46;
+    transition: all 0.12s ease;
+  }
+  .s-light.on {
+    background: #ef4444;
+    border-color: #fca5a5;
+    box-shadow: 0 0 18px #ef4444;
+  }
+  .s-light.go {
+    background: #22c55e;
+    border-color: #86efac;
+    box-shadow: 0 0 18px #22c55e;
+  }
+
+  /* Center Telemetry Bar */
+  #telemetry-bar {
+    position: fixed;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    width: 260px;
+    background: rgba(7, 11, 22, 0.9);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 14px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+  }
+  .rpm-leds {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 3px;
+    margin-bottom: 6px;
+  }
+  .rpm-led {
+    height: 6px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.12);
+  }
+  .tele-main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .speed-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+  }
+  .speed-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 28px;
+    font-weight: 900;
+    line-height: 1;
+  }
+  .speed-unit {
+    font-size: 10px;
+    color: var(--muted);
+    font-weight: 800;
+  }
+  .gear-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 30px;
+    font-weight: 900;
+    color: var(--gold);
+    line-height: 1;
+  }
+  .tele-sub {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 4px;
+    font-family: 'Orbitron', sans-serif;
+  }
+  .drs-pill {
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #94a3b8;
+    font-weight: 800;
+  }
+  .drs-pill.ready { background: rgba(250, 204, 21, 0.2); color: #fde047; }
+  .drs-pill.active { background: rgba(34, 197, 94, 0.3); color: #4ade80; box-shadow: 0 0 10px rgba(34, 197, 94, 0.45); }
+
+  /* ================= TOUCH CONTROLS ================= */
+  #touch-controls {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 16;
+  }
+  .touch-left {
+    position: fixed;
+    left: max(16px, env(safe-area-inset-left));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  .touch-row {
+    display: flex;
+    gap: 10px;
+  }
+  .touch-right {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    pointer-events: auto;
+  }
+  .touch-aux-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .t-btn {
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(15, 23, 42, 0.72);
+    color: #fff;
+    border-radius: 13px;
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(6px);
+    cursor: pointer;
+    touch-action: none;
+  }
+  .t-btn:active, .t-btn.pressed {
+    transform: scale(0.95);
+    background: rgba(255, 255, 255, 0.24);
+  }
+  .t-steer { width: 68px; height: 64px; font-size: 24px; }
+  .t-gear { width: 68px; height: 36px; font-size: 12px; }
+  .t-aux { width: 54px; height: 44px; font-size: 11px; }
+  .t-pedal { width: 66px; height: 102px; font-size: 12px; flex-direction: column; }
+  .t-brake { background: rgba(185, 28, 28, 0.72); border-color: rgba(248, 113, 113, 0.5); }
+  .t-gas { background: rgba(21, 128, 61, 0.75); border-color: rgba(74, 222, 128, 0.5); }
+
+  /* ================= MODALS & TONE PANEL ================= */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(2, 6, 23, 0.76);
+    backdrop-filter: blur(8px);
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+  .modal-card {
+    width: min(460px, 95vw);
+    max-height: 88vh;
+    overflow-y: auto;
+    background: #0b1120;
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--red);
+    border-radius: 14px;
+    padding: 16px 18px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+  }
+  .modal-card h2 {
+    margin: 0 0 10px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 15px;
+    letter-spacing: 0.6px;
+  }
+  .modal-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+
+  #tone-popover {
+    display: none;
+    position: fixed;
+    top: 56px;
+    right: 14px;
+    width: 280px;
+    z-index: 35;
+    background: rgba(11, 17, 32, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-top: 3px solid var(--teal);
+    border-radius: 12px;
+    padding: 12px 14px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    pointer-events: auto;
+  }
+  .tone-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .tone-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--teal);
+  }
+  .tone-presets {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    margin-top: 8px;
+  }
+  .tone-preset-btn {
+    background: rgba(30, 41, 59, 0.9);
+    color: #e2e8f0;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 6px;
+    padding: 5px 4px;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .tone-preset-btn.active {
+    background: var(--teal);
+    color: #041313;
+    border-color: #5eead4;
+  }
+
+  #toast {
+    position: fixed;
+    top: 62px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 50;
+    background: rgba(15, 23, 42, 0.95);
+    border: 1px solid var(--gold);
+    color: #fef08a;
+    padding: 7px 14px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    white-space: nowrap;
+  }
+  #toast.show { opacity: 1; }
+
+  /* ================= CUSTOM CONTROL / PXN VD4 WHEEL MAPPER ================= */
+  .wheel-card {
+    width: min(560px, 96vw);
+    max-height: 90vh;
+    border-top-color: var(--gold);
+  }
+  .wheel-status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .device-chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    flex: 1;
+    min-width: 180px;
+  }
+  .device-chip {
+    background: rgba(20, 184, 166, 0.16);
+    border: 1px solid rgba(20, 184, 166, 0.5);
+    color: #5eead4;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .device-chip.empty {
+    background: rgba(148, 163, 184, 0.12);
+    border-color: rgba(148, 163, 184, 0.3);
+    color: #94a3b8;
+  }
+  .wheel-listen-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(234, 179, 8, 0.18);
+    border: 1px solid var(--gold);
+    color: #fef08a;
+    border-radius: 9px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .live-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .preview-box {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 9px;
+    padding: 7px 9px;
+  }
+  .preview-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+  .preview-head b {
+    font-family: 'Orbitron', sans-serif;
+    color: #fff;
+  }
+  .axis-track {
+    position: relative;
+    height: 8px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+  }
+  .axis-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    transition: width 0.03s linear;
+  }
+  .steer-dot {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 12px;
+    height: 8px;
+    margin-left: -6px;
+    border-radius: 99px;
+    background: #38bdf8;
+    box-shadow: 0 0 8px #38bdf8;
+  }
+  .map-section-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    color: var(--gold);
+    letter-spacing: 0.8px;
+    margin: 10px 0 6px;
+    text-transform: uppercase;
+  }
+  .map-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 9px;
+    padding: 7px 10px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+  .map-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 130px;
+  }
+  .map-info strong {
+    font-size: 12px;
+    color: #f8fafc;
+  }
+  .map-info span {
+    font-size: 10px;
+    font-family: 'Orbitron', sans-serif;
+    color: #5eead4;
+  }
+  .map-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .map-btn {
+    background: rgba(30, 41, 59, 0.95);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 7px;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .map-btn:hover { background: rgba(51, 65, 85, 0.95); }
+  .inv-label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: #cbd5e1;
+    cursor: pointer;
+  }
+  .raw-axes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: 195px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .raw-device-header {
+    font-size: 10px;
+    font-weight: 800;
+    color: #fde047;
+    background: rgba(30, 41, 59, 0.85);
+    border-left: 3px solid var(--gold);
+    border-radius: 5px;
+    padding: 4px 8px;
+    margin-top: 4px;
+  }
+  .raw-axis-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    background: rgba(2, 6, 23, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 7px;
+    padding: 4px 7px;
+  }
+  .raw-axis-bar {
+    flex: 1;
+    min-width: 65px;
+    height: 7px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .raw-axis-fill {
+    height: 100%;
+    background: #38bdf8;
+    width: 50%;
+  }
+  .mini-assign-btn {
+    background: rgba(30, 41, 59, 0.95);
+    color: #e2e8f0;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 5px;
+    padding: 3px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mini-assign-btn:hover { background: var(--teal); color: #041313; }
+
+  @media (max-width: 740px) {
+    #minimap-wrap { width: 92px; height: 92px; top: 58px; }
+    #leaderboard-box { width: 124px; top: 58px; font-size: 9px; }
+    #telemetry-bar { width: 205px; padding: 6px 9px; }
+    .speed-val { font-size: 22px; }
+    .gear-val { font-size: 24px; }
+    .t-steer { width: 58px; height: 56px; font-size: 20px; }
+    .t-gear { width: 58px; height: 32px; font-size: 11px; }
+    .t-pedal { width: 56px; height: 84px; }
+    .t-aux { width: 48px; height: 38px; font-size: 10px; }
+    .setup-card { width: min(260px, 56vw); }
+    .garage-info-card { max-width: 210px; padding: 8px 11px; }
+    .garage-team { font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+<div id="toast"></div>
+
+<!-- ================= MENU GARAGE OVERLAY ================= -->
+<div id="menu-overlay">
+  <div class="menu-topbar">
+    <div class="brand-wrap">
+      <div class="brand-badge">F1 2010</div>
+      <div class="brand-title">
+        <h1>RACING SIMULATOR</h1>
+        <span>2010 FIA Formula One World Championship</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn-ghost" id="btn-open-wheel" style="border-color:rgba(250,204,21,0.55);color:#fde047;">🎮 Custom Control</button>
+      <button class="btn-ghost" id="btn-open-controls">⚙ Kawalan</button>
+      <button class="btn-ghost" id="btn-fullscreen">⛶ Skrin Penuh</button>
+    </div>
+  </div>
+
+  <div class="menu-main">
+    <div class="setup-card">
+      <div class="field-group">
+        <label>Pasukan 2010 (12 Pasukan)</label>
+        <select id="sel-team"></select>
+      </div>
+      <div class="field-group">
+        <label>Pemandu (24 Pemandu)</label>
+        <select id="sel-driver"></select>
+      </div>
+      <div class="field-group">
+        <label>Litar Grand Prix (3 Litar)</label>
+        <select id="sel-circuit"></select>
+      </div>
+      <div class="row-2">
+        <div class="field-group">
+          <label>Mod</label>
+          <select id="sel-mode">
+            <option value="race">Grand Prix (10 Kereta)</option>
+            <option value="time">Time Trial (Solo)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Tahap AI</label>
+          <select id="sel-ai">
+            <option value="easy">Easy (Santai)</option>
+            <option value="medium" selected>Medium (Pantas)</option>
+            <option value="hard">Hard (Mencabar)</option>
+            <option value="expert">Expert (Pro F1)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row-2">
+        <div class="field-group">
+          <label>Pusingan</label>
+          <select id="sel-laps">
+            <option value="3" selected>3 Lap</option>
+            <option value="5">5 Lap</option>
+            <option value="10">10 Lap</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Gearbox</label>
+          <select id="sel-gearbox">
+            <option value="auto" selected>Auto</option>
+            <option value="manual">Manual</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-start" id="btn-start-race">🏁 START RACE</button>
+    </div>
+
+    <div class="garage-info-card">
+      <div class="garage-team" id="garage-team-name">RED BULL RACING</div>
+      <div class="garage-driver" id="garage-driver-name">#5 Sebastian Vettel</div>
+      <div class="garage-sub" id="garage-best-lap">Sepang Terbaik: --:--.---</div>
+      <div class="garage-sub">Seret skrin untuk pusing kereta 3D • Spec V8 2010</div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= RACE HUD ================= -->
+<div id="hud-overlay">
+  <div class="hud-top">
+    <div class="hud-race-pill">
+      <div class="pos-box">
+        <span class="pos-main" id="hud-pos">P1</span>
+        <span class="pos-total" id="hud-total">/10</span>
+      </div>
+      <div class="race-meta">
+        <strong id="hud-lap-circuit">LAP 1 / 3 • SEPANG</strong>
+        <span id="hud-times">MASA 0:00.000 • TERBAIK --:--.---</span>
+      </div>
+    </div>
+    <div class="hud-actions">
+      <button class="hud-btn active" id="btn-line">📐 LINE</button>
+      <button class="hud-btn" id="btn-cam">🎥 T-CAM</button>
+      <button class="hud-btn" id="btn-hud-wheel" style="border-color:rgba(250,204,21,0.5);color:#fde047;">🎮 MAP</button>
+      <button class="hud-btn" id="btn-tone">🔊 TONE</button>
+      <button class="hud-btn" id="btn-mute">🔊</button>
+      <button class="hud-btn" id="btn-exit">☰ MENU</button>
+    </div>
+  </div>
+
+  <div id="minimap-wrap"><canvas id="minimap-canvas" width="160" height="160"></canvas></div>
+  <div id="leaderboard-box"></div>
+
+  <div id="start-lights">
+    <div class="s-light" id="sl-1"></div>
+    <div class="s-light" id="sl-2"></div>
+    <div class="s-light" id="sl-3"></div>
+    <div class="s-light" id="sl-4"></div>
+    <div class="s-light" id="sl-5"></div>
+  </div>
+
+  <div id="telemetry-bar">
+    <div class="rpm-leds" id="rpm-leds"></div>
+    <div class="tele-main">
+      <div class="speed-wrap">
+        <span class="speed-val" id="hud-speed">0</span>
+        <span class="speed-unit">KM/H</span>
+      </div>
+      <div class="gear-val" id="hud-gear">1</div>
+    </div>
+    <div class="tele-sub">
+      <span id="hud-rpm">4,500 RPM</span>
+      <span id="hud-gearbox-mode">AUTO</span>
+      <span class="drs-pill" id="hud-drs">DRS</span>
+    </div>
+  </div>
+
+  <!-- Touch Controls -->
+  <div id="touch-controls">
+    <div class="touch-left">
+      <div class="touch-row">
+        <button class="t-btn t-gear" id="t-gdown">G−</button>
+        <button class="t-btn t-gear" id="t-gup">G+</button>
+      </div>
+      <div class="touch-row">
+        <button class="t-btn t-steer" id="t-left">◀</button>
+        <button class="t-btn t-steer" id="t-right">▶</button>
+      </div>
+    </div>
+    <div class="touch-right">
+      <div class="touch-aux-col">
+        <button class="t-btn t-aux" id="t-drs">DRS</button>
+        <button class="t-btn t-aux" id="t-reset">↺</button>
+      </div>
+      <button class="t-btn t-pedal t-brake" id="t-brake">BREK</button>
+      <button class="t-btn t-pedal t-gas" id="t-gas">GAS</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= LIVE ENGINE TONE POPOVER ================= -->
+<div id="tone-popover">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <strong style="font-family:Orbitron;font-size:11px;color:#5eead4;">🔊 KENYARINGAN ENJIN F1</strong>
+    <button class="hud-btn" style="padding:3px 7px;" id="btn-close-tone">✕</button>
+  </div>
+  <div class="tone-row">
+    <button class="hud-btn" id="btn-tone-minus">−</button>
+    <input type="range" id="tone-slider" min="0" max="100" value="48" />
+    <button class="hud-btn" id="btn-tone-plus">+</button>
+    <b id="tone-val-label" style="font-family:Orbitron;font-size:11px;width:36px;text-align:right;">48%</b>
+  </div>
+  <div class="tone-presets">
+    <button class="tone-preset-btn" data-tone="15">Deep</button>
+    <button class="tone-preset-btn active" data-tone="48">F1 V8</button>
+    <button class="tone-preset-btn" data-tone="74">Sharp</button>
+    <button class="tone-preset-btn" data-tone="96">Scream</button>
+  </div>
+</div>
+
+<!-- ================= CONTROLS MODAL ================= -->
+<div class="modal-backdrop" id="controls-modal">
+  <div class="modal-card">
+    <h2>⚙ Tetapan Kawalan &amp; Audio</h2>
+    <div style="font-size:12px;color:#cbd5e1;line-height:1.65;">
+      <b>Keyboard:</b> <code>W/S</code> atau <code>↑/↓</code> Gas &amp; Brek • <code>A/D</code> atau <code>←/→</code> Stereng • <code>Space</code> DRS • <code>E/Q</code> Tukar Gear • <code>C</code> Kamera • <code>L</code> Racing Line • <code>R</code> Reset Kereta.<br/>
+      <b>PXN VD4 / USB Steering Wheel:</b> Klik butang <b>Custom Control / PXN VD4</b> di bawah untuk mapping stereng, pedal gas, brek dan paddle shifter.
+    </div>
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.1);">
+      <strong style="font-size:11px;font-family:Orbitron;color:#5eead4;">KENYARINGAN BUNYI ENJIN (0% - 100%)</strong>
+      <div class="tone-row">
+        <input type="range" id="modal-tone-slider" min="0" max="100" value="48" />
+        <b id="modal-tone-label" style="font-family:Orbitron;font-size:12px;width:40px;text-align:right;">48%</b>
+      </div>
+    </div>
+    <div style="margin-top:10px;">
+      <label style="font-size:12px;display:flex;align-items:center;gap:8px;cursor:pointer;">
+        <input type="checkbox" id="chk-force-touch" checked /> Papar butang sentuh di skrin semasa memandu
+      </label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="btn-modal-open-wheel" style="border-color:rgba(250,204,21,0.55);color:#fde047;">🎮 Custom Control / PXN VD4</button>
+      <button class="btn-start" style="width:auto;padding:8px 18px;font-size:12px;" id="btn-close-controls">SIMPAN &amp; TUTUP</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= CUSTOM CONTROL & PXN VD4 WHEEL MAPPING MODAL ================= -->
+<div class="modal-backdrop" id="wheel-modal">
+  <div class="modal-card wheel-card">
+    <h2 style="display:flex;justify-content:space-between;align-items:center;">
+      <span>🎮 Custom Control (Multi-USB + Keyboard)</span>
+      <button class="hud-btn" id="btn-close-wheel">✕</button>
+    </h2>
+
+    <div class="wheel-status-bar">
+      <div class="device-chip-list" id="wheel-device-chips">
+        <span class="device-chip empty">Tiada Peranti USB Dikesan</span>
+      </div>
+      <button class="map-btn" id="btn-rescan-wheel">↻ Imbas Semua USB</button>
+    </div>
+    <div id="wheel-status-text" style="font-size:11px;color:#94a3b8;margin-bottom:8px;">
+      <b>Mod Multi-Peranti Aktif:</b> Semua peranti USB (PXN VD4 + Pedal USB berasingan) &amp; Keyboard boleh digunakan serentak. Tekan pedal gas/brek atau pusing stereng sekali supaya pelayar mengesan semua peranti USB.
+    </div>
+
+    <div class="wheel-listen-banner" id="wheel-listen-banner">
+      <span id="wheel-listen-text">Menunggu input...</span>
+      <button class="map-btn" id="btn-cancel-listen">Batal</button>
+    </div>
+
+    <!-- Live Calibrated Output Preview -->
+    <div class="live-preview-grid">
+      <div class="preview-box">
+        <div class="preview-head"><span>STERENG</span><b id="prev-steer-val">0%</b></div>
+        <div class="axis-track"><div class="steer-dot" id="prev-steer-dot"></div></div>
+      </div>
+      <div class="preview-box">
+        <div class="preview-head"><span>GAS</span><b id="prev-gas-val">0%</b></div>
+        <div class="axis-track"><div class="axis-fill" id="prev-gas-bar" style="background:#22c55e;"></div></div>
+      </div>
+      <div class="preview-box">
+        <div class="preview-head"><span>BREK</span><b id="prev-brake-val">0%</b></div>
+        <div class="axis-track"><div class="axis-fill" id="prev-brake-bar" style="background:#ef4444;"></div></div>
+      </div>
+    </div>
+
+    <div class="map-section-title">1. Paksi Utama (Stereng, Gas &amp; Brek)</div>
+
+    <div class="map-row">
+      <div class="map-info">
+        <strong>Stereng (Steering Wheel)</strong>
+        <span id="map-steer-label">Axis 0</span>
+      </div>
+      <div class="map-controls">
+        <button class="map-btn" id="btn-map-steer">🎯 Map Stereng</button>
+        <button class="map-btn" id="btn-center-steer">⌖ Set Tengah</button>
+        <label class="inv-label"><input type="checkbox" id="chk-inv-steer" /> Invert</label>
+      </div>
+    </div>
+
+    <div class="map-row">
+      <div class="map-info">
+        <strong>Pedal Gas (Throttle)</strong>
+        <span id="map-gas-label">Button 7 / Axis 1</span>
+      </div>
+      <div class="map-controls">
+        <button class="map-btn" id="btn-map-gas">🎯 Map Gas</button>
+        <label class="inv-label"><input type="checkbox" id="chk-inv-gas" /> Invert</label>
+      </div>
+    </div>
+
+    <div class="map-row">
+      <div class="map-info">
+        <strong>Pedal Brek (Brake)</strong>
+        <span id="map-brake-label">Button 6 / Axis 2</span>
+      </div>
+      <div class="map-controls">
+        <button class="map-btn" id="btn-map-brake">🎯 Map Brek</button>
+        <label class="inv-label"><input type="checkbox" id="chk-inv-brake" /> Invert</label>
+      </div>
+    </div>
+
+    <div class="tone-row" style="margin-top:8px;">
+      <span style="font-size:11px;color:#cbd5e1;width:130px;">Sensitiviti / Lock:</span>
+      <input type="range" id="wheel-sens-slider" min="50" max="300" value="100" />
+      <b id="wheel-sens-val" style="font-family:Orbitron;font-size:11px;width:44px;text-align:right;">1.00x</b>
+    </div>
+    <div class="tone-row" style="margin-top:4px;">
+      <span style="font-size:11px;color:#cbd5e1;width:130px;">Deadzone Stereng:</span>
+      <input type="range" id="wheel-dead-slider" min="0" max="15" value="2" />
+      <b id="wheel-dead-val" style="font-family:Orbitron;font-size:11px;width:44px;text-align:right;">2%</b>
+    </div>
+
+    <div class="map-section-title">2. Butang Wheel / Paddle Shifter / Keyboard</div>
+    <div class="map-row">
+      <div class="map-info"><strong>Naik Gear (Paddle +)</strong><span id="map-gearUp-label">Belum ditetapkan</span></div>
+      <button class="map-btn" id="btn-map-gearUp">🎯 Map Butang</button>
+    </div>
+    <div class="map-row">
+      <div class="map-info"><strong>Turun Gear (Paddle −)</strong><span id="map-gearDown-label">Belum ditetapkan</span></div>
+      <button class="map-btn" id="btn-map-gearDown">🎯 Map Butang</button>
+    </div>
+    <div class="map-row">
+      <div class="map-info"><strong>Aktifkan DRS</strong><span id="map-drs-label">Belum ditetapkan</span></div>
+      <button class="map-btn" id="btn-map-drs">🎯 Map Butang</button>
+    </div>
+    <div class="map-row">
+      <div class="map-info"><strong>Tukar Kamera</strong><span id="map-cam-label">Belum ditetapkan</span></div>
+      <button class="map-btn" id="btn-map-cam">🎯 Map Butang</button>
+    </div>
+    <div class="map-row">
+      <div class="map-info"><strong>Reset Kereta</strong><span id="map-reset-label">Belum ditetapkan</span></div>
+      <button class="map-btn" id="btn-map-reset">🎯 Map Butang</button>
+    </div>
+
+    <div class="map-section-title">3. Monitor Semua Peranti &amp; Paksi Mentah (Live)</div>
+    <div class="raw-axes-list" id="raw-axes-list">
+      <div style="font-size:11px;color:#64748b;">Tiada peranti USB aktif. Pusing stereng PXN VD4 atau tekan pedal USB sekali untuk memaparkan semua paksi.</div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-ghost" id="btn-reset-wheel">↺ Reset Default</button>
+      <button class="btn-start" style="width:auto;padding:8px 18px;font-size:12px;" id="btn-save-wheel">💾 SIMPAN &amp; TUTUP</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FINISH MODAL ================= -->
+<div class="modal-backdrop" id="finish-modal">
+  <div class="modal-card" style="text-align:center;">
+    <h2 style="font-size:20px;color:#facc15;">🏁 PERLUMBAAN TAMAT!</h2>
+    <div id="finish-summary" style="font-size:14px;margin:10px 0 14px;line-height:1.7;"></div>
+    <div class="modal-actions" style="justify-content:center;">
+      <button class="btn-ghost" id="btn-finish-menu">☰ Menu Utama</button>
+      <button class="btn-start" style="width:auto;padding:9px 20px;font-size:13px;" id="btn-finish-retry">↻ Lumba Semula</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function() {
+  'use strict';
+
+  /* =========================================================================
+     1. DATA MUSIM F1 2010 (12 PASUKAN, 24 PEMANDU) & 3 LITAR
+  ========================================================================= */
+  const TEAMS_2010 = [
+    { id: 'rbr', name: 'Red Bull Racing', code: 'RBR', primary: 0x101c48, secondary: 0xdc143c, accent: 0xfacc15, drivers: [
+      { num: 5, name: 'Sebastian Vettel', abbr: 'VET', helmet: 0xfacc15 },
+      { num: 6, name: 'Mark Webber', abbr: 'WEB', helmet: 0x38bdf8 }
+    ]},
+    { id: 'fer', name: 'Scuderia Ferrari', code: 'FER', primary: 0xd40000, secondary: 0xffffff, accent: 0x111827, drivers: [
+      { num: 8, name: 'Fernando Alonso', abbr: 'ALO', helmet: 0x0ea5e9 },
+      { num: 7, name: 'Felipe Massa', abbr: 'MAS', helmet: 0x22c55e }
+    ]},
+    { id: 'mcl', name: 'Vodafone McLaren', code: 'MCL', primary: 0xcbd5e1, secondary: 0xe10600, accent: 0x1e293b, drivers: [
+      { num: 1, name: 'Jenson Button', abbr: 'BUT', helmet: 0xf8fafc },
+      { num: 2, name: 'Lewis Hamilton', abbr: 'HAM', helmet: 0xfacc15 }
+    ]},
+    { id: 'mer', name: 'Mercedes GP Petronas', code: 'MER', primary: 0xb8c2cc, secondary: 0x00a19c, accent: 0x111827, drivers: [
+      { num: 3, name: 'Michael Schumacher', abbr: 'MSC', helmet: 0xdc2626 },
+      { num: 4, name: 'Nico Rosberg', abbr: 'ROS', helmet: 0xeab308 }
+    ]},
+    { id: 'ren', name: 'Renault F1 Team', code: 'REN', primary: 0xfacc15, secondary: 0x111827, accent: 0xdc2626, drivers: [
+      { num: 11, name: 'Robert Kubica', abbr: 'KUB', helmet: 0xef4444 },
+      { num: 12, name: 'Vitaly Petrov', abbr: 'PET', helmet: 0x2563eb }
+    ]},
+    { id: 'wil', name: 'AT&T Williams', code: 'WIL', primary: 0x112a6b, secondary: 0xf8fafc, accent: 0x38bdf8, drivers: [
+      { num: 9, name: 'Rubens Barrichello', abbr: 'BAR', helmet: 0xfef08a },
+      { num: 10, name: 'Nico Hulkenberg', abbr: 'HUL', helmet: 0xef4444 }
+    ]},
+    { id: 'fin', name: 'Force India F1', code: 'FIN', primary: 0xf1f5f9, secondary: 0xf97316, accent: 0x16a34a, drivers: [
+      { num: 14, name: 'Adrian Sutil', abbr: 'SUT', helmet: 0xf97316 },
+      { num: 15, name: 'Vitantonio Liuzzi', abbr: 'LIU', helmet: 0x22c55e }
+    ]},
+    { id: 'tor', name: 'Scuderia Toro Rosso', code: 'STR', primary: 0x172554, secondary: 0xb91c1c, accent: 0xeab308, drivers: [
+      { num: 16, name: 'Sebastien Buemi', abbr: 'BUE', helmet: 0xdc2626 },
+      { num: 17, name: 'Jaime Alguersuari', abbr: 'ALG', helmet: 0xf59e0b }
+    ]},
+    { id: 'lot', name: 'Lotus Racing', code: 'LOT', primary: 0x064e3b, secondary: 0xfacc15, accent: 0xf8fafc, drivers: [
+      { num: 18, name: 'Jarno Trulli', abbr: 'TRU', helmet: 0xe2e8f0 },
+      { num: 19, name: 'Heikki Kovalainen', abbr: 'KOV', helmet: 0x38bdf8 }
+    ]},
+    { id: 'sau', name: 'BMW Sauber F1', code: 'SAU', primary: 0xf8fafc, secondary: 0x1e293b, accent: 0xdc2626, drivers: [
+      { num: 22, name: 'Pedro de la Rosa', abbr: 'DLR', helmet: 0xef4444 },
+      { num: 23, name: 'Kamui Kobayashi', abbr: 'KOB', helmet: 0x3b82f6 }
+    ]},
+    { id: 'vir', name: 'Virgin Racing', code: 'VIR', primary: 0x18181b, secondary: 0xdc2626, accent: 0xf8fafc, drivers: [
+      { num: 24, name: 'Timo Glock', abbr: 'GLO', helmet: 0xfacc15 },
+      { num: 25, name: 'Lucas di Grassi', abbr: 'DIG', helmet: 0x22c55e }
+    ]},
+    { id: 'hrt', name: 'Hispania Racing (HRT)', code: 'HRT', primary: 0x475569, secondary: 0xf8fafc, accent: 0xe11d48, drivers: [
+      { num: 20, name: 'Karun Chandhok', abbr: 'CHA', helmet: 0x38bdf8 },
+      { num: 21, name: 'Bruno Senna', abbr: 'SEN', helmet: 0xfacc15 }
+    ]}
+  ];
+
+  // Beza prestasi halus pasukan F1 2010 supaya persaingan realistik tetapi kekal rapat & mencabar
+  const TEAM_TIER_BOOST = {
+    rbr: 0.015, fer: 0.013, mcl: 0.012,
+    mer: 0.006, ren: 0.004,
+    wil: -0.003, fin: -0.005, sau: -0.006, tor: -0.007,
+    lot: -0.013, vir: -0.016, hrt: -0.018
+  };
+
+  // Model kadar pusingan maksimum fizikal kereta (dikongsi oleh Fizik & Otak AI)
+  function maxCarYawRate(v) {
+    const speedFactor = Math.min(1, v / 8.5);
+    const highSpeedDamp = 1.0 - Math.min(0.46, (v / 95) * 0.46);
+    return 2.45 * speedFactor * highSpeedDamp;
+  }
+
+  // Susun atur tepat mengikut peta atas Sepang (X: Barat(-)->Timur(+), Z: Utara(-)->Selatan(+))
+  const CIRCUITS = [
+    {
+      id: 'sepang',
+      name: 'Sepang International Circuit (Malaysia)',
+      shortName: 'SEPANG',
+      trackWidth: 16,
+      skyColor: 0x58a6ff,
+      fogColor: 0x9bd0ff,
+      groundColor: 0x2e6f31,
+      isSepang: true,
+      points: [
+        // Garisan Mula/Tamat tepat di tengah Pit Straight (depan Grandstand Utama & Bangunan Pit)
+        [  40,  0.0,  -24],
+        [-140,  0.2,  -24],
+        [-315,  0.6,  -22],
+        // Turn 1 (hairpin kanan tajam) & Turn 2 (hook kiri menuruni bukit)
+        [-385,  1.2,  -30],
+        [-382,  1.0,  -72],
+        [-322,  0.4,  -66],
+        [-305, -0.8, -108],
+        // Turn 3 (selekoh laju kanan panjang ke Utara)
+        [-342, -1.2, -185],
+        [-332,  0.0, -285],
+        [-255,  1.5, -355],
+        [-105,  2.8, -400],
+        // Turn 4 (puncak Utara, 90 darjah kanan)
+        [  55,  3.5, -455],
+        [  98,  3.6, -422],
+        [ 112,  3.0, -300],
+        // Turn 5 (Genting kiri laju) & Turn 6 (kanan laju)
+        [ 145,  4.5, -205],
+        [ 222,  5.2, -188],
+        [ 315,  4.2, -238],
+        [ 385,  3.0, -205],
+        [ 462,  2.2, -110],
+        // Turn 7 & 8 (KLIA double-apex kanan di Timur)
+        [ 528,  2.0,  -15],
+        [ 495,  2.5,   82],
+        [ 330,  3.5,   96],
+        // Turn 9 (Berjaya Tioman hairpin kiri menaik)
+        [ 152,  5.5,  112],
+        [ 132,  6.2,  154],
+        [ 205,  5.5,  208],
+        // Turn 10 & Turn 11 (puncak Selatan)
+        [ 252,  4.0,  295],
+        [ 238,  3.0,  382],
+        [ 172,  2.2,  432],
+        [  92,  1.8,  372],
+        // Turn 12 & Turn 13 (teknikal ke Barat-Laut)
+        [ -18,  1.2,  278],
+        [ -82,  1.0,  255],
+        [-168,  0.8,  302],
+        [-265,  0.6,  312],
+        [-325,  0.4,  248],
+        // Turn 14 (brek keras kanan masuk ke Back Straight)
+        [-322,  0.2,  172],
+        [-248,  0.0,  140],
+        // Back Straight (menghala ke Timur +X, selari dengan Pit Straight)
+        [ -55,  0.0,  104],
+        [ 155,  0.0,   68],
+        [ 365,  0.0,   38],
+        // Turn 15 (hairpin kiri terakhir ke Pit Straight)
+        [ 422,  0.0,   10],
+        [ 392,  0.0,  -22],
+        [ 320,  0.0,  -24],
+        [ 180,  0.0,  -24]
+      ]
+    },
+    {
+      id: 'monza',
+      name: 'Autodromo Nazionale Monza (Itali)',
+      shortName: 'MONZA',
+      trackWidth: 15,
+      skyColor: 0x62a8f5,
+      fogColor: 0xa6cff5,
+      groundColor: 0x305f2d,
+      isSepang: false,
+      points: [
+        [ 40, 0, -20], [-360, 0, -20],
+        [-415, 0, -45], [-380, 0, -90], [-435, 0, -145],
+        [-395, 0, -260], [-250, 0, -350], [-40, 0, -370],
+        [ 130, 0, -360], [ 195, 0, -310], [ 155, 0, -255],
+        [ 265, 0, -225], [ 380, 0, -190], [ 430, 0, -95],
+        [ 420, 0,  45], [ 355, 0, 145], [ 220, 0, 170],
+        [  35, 0, 145], [-125, 0, 165], [-210, 0, 125],
+        [-100, 0,  75], [ 145, 0,  65], [ 355, 0,  55],
+        [ 405, 0,  18], [ 320, 0, -20], [ 180, 0, -20]
+      ]
+    },
+    {
+      id: 'spa',
+      name: 'Circuit de Spa-Francorchamps (Belgium)',
+      shortName: 'SPA',
+      trackWidth: 15,
+      skyColor: 0x6b93b8,
+      fogColor: 0x9fb8cc,
+      groundColor: 0x264e2b,
+      isSepang: false,
+      points: [
+        [  30,  0,  -20], [-145,  0,  -20],
+        [-210, -2,  -45], [-195, -5, -105], [-255,  4, -185], // La Source -> Eau Rouge
+        [-295, 16, -285], [-245, 22, -420], [-115, 24, -490], // Raidillon -> Kemmel
+        [  45, 20, -470], [ 120, 16, -420], [  85, 14, -350], // Les Combes
+        [ 175, 10, -295], [ 310,  6, -320], [ 415,  4, -240], // Rivage -> Pouhon
+        [ 455,  2, -110], [ 395,  1,   10], [ 435,  0,  125], // Fagnes -> Stavelot
+        [ 345,  0,  205], [ 180,  0,  195], [  30,  0,  155], // Blanchimont
+        [ 160,  0,   85], [ 295,  0,   55], [ 310,  0,    5], // Bus Stop
+        [ 220,  0,  -20], [ 125,  0,  -20]
+      ]
+    }
+  ];
+
+  const STORAGE_KEYS = {
+    tone: 'f12010_engine_tone_v2',
+    bestPrefix: 'f12010_bestlap_v2_',
+    wheelMap: 'f12010_wheel_mapping_v1'
+  };
+
+  function formatTime(sec) {
+    if (!isFinite(sec) || sec <= 0) return '--:--.---';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    const ms = Math.floor((sec - Math.floor(sec)) * 1000);
+    return `${m}:${String(s).padStart(2, '0')}.${String(ms).padStart(3, '0')}`;
+  }
+
+  function loadBestLap(cid) {
+    try {
+      const v = parseFloat(localStorage.getItem(STORAGE_KEYS.bestPrefix + cid));
+      return isFinite(v) && v > 5 ? v : null;
+    } catch { return null; }
+  }
+
+  function saveBestLap(cid, sec) {
+    try {
+      const cur = loadBestLap(cid);
+      if (cur === null || sec < cur) {
+        localStorage.setItem(STORAGE_KEYS.bestPrefix + cid, sec.toFixed(3));
+        return true;
+      }
+    } catch {}
+    return false;
+  }
+
+  function normalizeAngle(a) {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  /* =========================================================================
+     2. ENJIN AUDIO F1 V8 (DENGAN KAWALAN KENYARINGAN LANGSUNG)
+  ========================================================================= */
+  class F1AudioEngine {
+    constructor() {
+      this.ctx = null;
+      this.started = false;
+      this.muted = false;
+      this.tone = 0.48; // 0.0 (deep) -> 1.0 (scream)
+      try {
+        const saved = parseFloat(localStorage.getItem(STORAGE_KEYS.tone));
+        if (isFinite(saved)) this.tone = Math.max(0, Math.min(1, saved));
+      } catch {}
+      this.lastGear = 1;
+      this.blipBoost = 0;
+    }
+
+    init() {
+      if (this.started) {
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return;
+      }
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+
+        // Gelombang harmonik hangat ekzos V8 F1
+        const real = new Float32Array([0, 0.85, 0.55, 0.42, 0.28, 0.18, 0.12, 0.07, 0.04]);
+        const imag = new Float32Array(real.length);
+        const warmWave = this.ctx.createPeriodicWave(real, imag);
+
+        this.oscBody = this.ctx.createOscillator();
+        this.oscBody.setPeriodicWave(warmWave);
+
+        this.oscSub = this.ctx.createOscillator();
+        this.oscSub.type = 'triangle';
+
+        this.oscScream = this.ctx.createOscillator();
+        this.oscScream.type = 'sawtooth';
+
+        this.bodyGain = this.ctx.createGain();
+        this.subGain = this.ctx.createGain();
+        this.screamGain = this.ctx.createGain();
+
+        this.lowpass = this.ctx.createBiquadFilter();
+        this.lowpass.type = 'lowpass';
+        this.lowpass.Q.value = 1.2;
+
+        this.peakMid = this.ctx.createBiquadFilter();
+        this.peakMid.type = 'peaking';
+        this.peakMid.frequency.value = 680;
+        this.peakMid.gain.value = 4.5;
+
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0.0001;
+
+        this.oscBody.connect(this.bodyGain);
+        this.oscSub.connect(this.subGain);
+        this.oscScream.connect(this.screamGain);
+
+        this.bodyGain.connect(this.lowpass);
+        this.subGain.connect(this.lowpass);
+        this.screamGain.connect(this.lowpass);
+
+        this.lowpass.connect(this.peakMid);
+        this.peakMid.connect(this.masterGain);
+        this.masterGain.connect(this.ctx.destination);
+
+        this.oscBody.start();
+        this.oscSub.start();
+        this.oscScream.start();
+        this.started = true;
+      } catch {}
+    }
+
+    setTone(v01) {
+      this.tone = Math.max(0, Math.min(1, v01));
+      try { localStorage.setItem(STORAGE_KEYS.tone, this.tone.toFixed(3)); } catch {}
+    }
+
+    setMuted(m) {
+      this.muted = m;
+      if (this.masterGain && this.ctx) {
+        this.masterGain.gain.setTargetAtTime(m ? 0.0001 : 0.14, this.ctx.currentTime, 0.04);
+      }
+    }
+
+    silence() {
+      if (this.masterGain && this.ctx) {
+        this.masterGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.08);
+      }
+    }
+
+    update(rpm, throttle, gear, dt) {
+      if (!this.started || !this.ctx || this.muted) return;
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+
+      if (gear !== this.lastGear) {
+        this.blipBoost = gear < this.lastGear ? 1.0 : -0.35;
+        this.lastGear = gear;
+      }
+      this.blipBoost += (0 - this.blipBoost) * Math.min(1, dt * 11);
+
+      const now = this.ctx.currentTime;
+      const effRpm = Math.max(4000, Math.min(18500, rpm + this.blipBoost * 1800));
+      const rpmNorm = (effRpm - 4000) / 14000;
+
+      // Nada asas V8 (4 pembakaran / putaran) ditala ikut kenyaringan
+      const pitchMul = 0.72 + this.tone * 0.56;
+      const baseFreq = (115 + rpmNorm * 410) * pitchMul;
+
+      this.oscBody.frequency.setTargetAtTime(baseFreq, now, 0.025);
+      this.oscSub.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.025);
+      this.oscScream.frequency.setTargetAtTime(baseFreq * 1.5, now, 0.025);
+
+      this.bodyGain.gain.setTargetAtTime(0.55 + throttle * 0.25, now, 0.03);
+      this.subGain.gain.setTargetAtTime(0.45 - this.tone * 0.18, now, 0.03);
+      this.screamGain.gain.setTargetAtTime((0.04 + this.tone * 0.34) * (0.45 + throttle * 0.55), now, 0.03);
+
+      const cutoff = 780 + this.tone * 3600 + rpmNorm * (500 + this.tone * 1400);
+      this.lowpass.frequency.setTargetAtTime(cutoff, now, 0.03);
+
+      const vol = 0.09 + throttle * 0.085 + rpmNorm * 0.04;
+      this.masterGain.gain.setTargetAtTime(vol, now, 0.04);
+    }
+  }
+
+  /* =========================================================================
+     3. TEKSTUR PROSEDURAL (ASFALT, KERB, PENAJA SEPANG 2010, PAPAN BREK)
+  ========================================================================= */
+  function hexToCss(hex) {
+    return '#' + hex.toString(16).padStart(6, '0');
+  }
+
+  function createAsphaltTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#2d3138';
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Laluan getah tayar gelap di tengah
+    const g = ctx.createLinearGradient(0, 0, 256, 0);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(0.28, 'rgba(15,17,22,0.35)');
+    g.addColorStop(0.5, 'rgba(15,17,22,0.45)');
+    g.addColorStop(0.72, 'rgba(15,17,22,0.35)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Tekstur tar halus
+    for (let i = 0; i < 1600; i++) {
+      const x = Math.random() * 256, y = Math.random() * 256;
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.08)';
+      ctx.fillRect(x, y, 2, 2);
+    }
+
+    // Garisan putih FIA tepi litar
+    ctx.fillStyle = '#f1f5f9';
+    ctx.fillRect(4, 0, 7, 256);
+    ctx.fillRect(245, 0, 7, 256);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  function createKerbTexture() {
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(0, 0, 64, 64);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 64, 64, 64);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  function createGrassTexture(baseHex) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = hexToCss(baseHex);
+    ctx.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 32) {
+      ctx.fillStyle = (y / 32) % 2 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+      ctx.fillRect(0, y, 256, 32);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(95, 95);
+    return tex;
+  }
+
+  function createSponsorBarrierTexture(isSepang) {
+    const c = document.createElement('canvas');
+    c.width = 1024; c.height = 128;
+    const ctx = c.getContext('2d');
+    const items = isSepang ? [
+      { bg: '#00a19c', fg: '#ffffff', txt: 'PETRONAS' },
+      { bg: '#ffffff', fg: '#dc2626', txt: 'BRIDGESTONE' },
+      { bg: '#0f172a', fg: '#facc15', txt: 'MALAYSIA' },
+      { bg: '#ffcc00', fg: '#d40511', txt: 'DHL' },
+      { bg: '#ffffff', fg: '#003781', txt: 'Allianz' },
+      { bg: '#111827', fg: '#e2e8f0', txt: 'UBS' },
+      { bg: '#991b1b', fg: '#ffffff', txt: 'LG' },
+      { bg: '#0d9488', fg: '#ffffff', txt: 'SEPANG' }
+    ] : [
+      { bg: '#dc2626', fg: '#ffffff', txt: 'F1 2010' },
+      { bg: '#ffffff', fg: '#111827', txt: 'BRIDGESTONE' },
+      { bg: '#ffcc00', fg: '#d40511', txt: 'DHL' },
+      { bg: '#1e3a8a', fg: '#ffffff', txt: 'Allianz' }
+    ];
+    const w = c.width / items.length;
+    items.forEach((it, idx) => {
+      ctx.fillStyle = it.bg;
+      ctx.fillRect(idx * w, 0, w, 128);
+      ctx.fillStyle = it.fg;
+      ctx.font = '900 22px Orbitron, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(it.txt, idx * w + w * 0.5, 66);
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      ctx.fillRect(idx * w, 0, 3, 128);
+    });
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    return tex;
+  }
+
+  function createBannerTexture(text, bg, fg, sub) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 512, 128);
+    ctx.fillStyle = fg;
+    ctx.font = '900 44px Orbitron, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 256, sub ? 52 : 66);
+    if (sub) {
+      ctx.font = '700 20px Inter, sans-serif';
+      ctx.fillText(sub, 256, 98);
+    }
+    return new THREE.CanvasTexture(c);
+  }
+
+  function createBrakingBoardTexture(meters) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 192;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, 256, 192);
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 14;
+    ctx.strokeRect(7, 7, 242, 178);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '900 96px Orbitron, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(meters), 128, 102);
+    return new THREE.CanvasTexture(c);
+  }
+
+  function createNoseTexture(team, num) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = hexToCss(team.primary);
+    ctx.fillRect(0, 0, 256, 512);
+    // Jalur aksen
+    ctx.fillStyle = hexToCss(team.secondary);
+    ctx.fillRect(0, 0, 32, 512);
+    ctx.fillRect(224, 0, 32, 512);
+    // Nombor perlumbaan
+    const isLight = ((team.primary >> 16) & 255) * 0.3 + ((team.primary >> 8) & 255) * 0.6 + (team.primary & 255) * 0.1 > 145;
+    ctx.fillStyle = isLight ? '#0f172a' : '#ffffff';
+    ctx.font = '900 108px Orbitron, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(num), 128, 220);
+    // Logo kecil pasukan / Bridgestone B
+    ctx.fillStyle = hexToCss(team.accent);
+    ctx.font = '900 36px Orbitron, sans-serif';
+    ctx.fillText(team.code, 128, 370);
+    return new THREE.CanvasTexture(c);
+  }
+
+  /* =========================================================================
+     4. MODEL KERETA 3D F1 2010 LICIN & KEMAS (MENGHALA KE +Z)
+  ========================================================================= */
+  function buildLoftedMesh(sections, mat) {
+    const ringCount = sections.length;
+    const segs = 16;
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+
+    for (let i = 0; i < ringCount; i++) {
+      const s = sections[i];
+      const vCoord = i / (ringCount - 1);
+      for (let j = 0; j <= segs; j++) {
+        const u = j / segs;
+        const ang = u * Math.PI * 2;
+        // Profil super-elips yang licin & aerodinamik
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const rx = Math.sign(ca) * Math.pow(Math.abs(ca), 0.78) * s.rx;
+        const ry = sa >= 0
+          ? Math.pow(sa, 0.75) * s.ryTop
+          : -Math.pow(-sa, 0.85) * s.ryBot;
+        positions.push(rx, s.y + ry, s.z);
+        uvs.push(u, vCoord);
+      }
+    }
+
+    const stride = segs + 1;
+    for (let i = 0; i < ringCount - 1; i++) {
+      for (let j = 0; j < segs; j++) {
+        const a = i * stride + j;
+        const b = (i + 1) * stride + j;
+        const c = (i + 1) * stride + (j + 1);
+        const d = i * stride + (j + 1);
+        indices.push(a, c, b);
+        indices.push(a, d, c);
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = true;
+    return mesh;
+  }
+
+  function createF1Car2010(team, driver) {
+    const root = new THREE.Group();
+    const bodyGroup = new THREE.Group();
+    root.add(bodyGroup);
+
+    const matPrim = new THREE.MeshStandardMaterial({ color: team.primary, metalness: 0.42, roughness: 0.28 });
+    const matSec  = new THREE.MeshStandardMaterial({ color: team.secondary, metalness: 0.35, roughness: 0.32 });
+    const matAcc  = new THREE.MeshStandardMaterial({ color: team.accent, metalness: 0.35, roughness: 0.35 });
+    const matCarb = new THREE.MeshStandardMaterial({ color: 0x181b22, metalness: 0.25, roughness: 0.55 });
+    const matTyre = new THREE.MeshStandardMaterial({ color: 0x16171a, metalness: 0.05, roughness: 0.82 });
+    const matRim  = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.8, roughness: 0.25 });
+
+    // 1. Lantai Karbon & Rear Diffuser
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.05, 3.05), matCarb);
+    floor.position.set(0, 0.13, -0.18);
+    bodyGroup.add(floor);
+
+    const diffuser = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.14, 0.56), matCarb);
+    diffuser.position.set(0, 0.19, -1.96);
+    diffuser.rotation.x = 0.24;
+    bodyGroup.add(diffuser);
+
+    // 2. Hidung & Monocoque Licin (Lofted)
+    const noseSections = [
+      { z: -2.02, y: 0.34, rx: 0.10, ryTop: 0.12, ryBot: 0.12 },
+      { z: -1.30, y: 0.44, rx: 0.28, ryTop: 0.32, ryBot: 0.22 },
+      { z: -0.45, y: 0.50, rx: 0.34, ryTop: 0.34, ryBot: 0.28 },
+      { z:  0.48, y: 0.44, rx: 0.32, ryTop: 0.18, ryBot: 0.22 },
+      { z:  1.45, y: 0.44, rx: 0.20, ryTop: 0.13, ryBot: 0.12 },
+      { z:  2.28, y: 0.36, rx: 0.12, ryTop: 0.08, ryBot: 0.07 },
+      { z:  2.52, y: 0.32, rx: 0.04, ryTop: 0.03, ryBot: 0.03 }
+    ];
+    bodyGroup.add(buildLoftedMesh(noseSections, matPrim));
+
+    // Pelekat Nombor di atas hidung
+    const noseDecal = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.32, 0.92),
+      new THREE.MeshStandardMaterial({ map: createNoseTexture(team, driver.num), roughness: 0.3, metalness: 0.2 })
+    );
+    noseDecal.rotation.x = -Math.PI / 2 + 0.08;
+    noseDecal.position.set(0, 0.56, 1.38);
+    bodyGroup.add(noseDecal);
+
+    // 3. Sidepods Coke-Bottle (Kiri & Kanan)
+    [-1, 1].forEach(side => {
+      const spSections = [
+        { z: -1.55, y: 0.28, rx: 0.08, ryTop: 0.12, ryBot: 0.12 },
+        { z: -0.95, y: 0.34, rx: 0.24, ryTop: 0.20, ryBot: 0.18 },
+        { z: -0.15, y: 0.36, rx: 0.31, ryTop: 0.22, ryBot: 0.19 },
+        { z:  0.52, y: 0.36, rx: 0.27, ryTop: 0.20, ryBot: 0.18 },
+        { z:  0.66, y: 0.36, rx: 0.22, ryTop: 0.16, ryBot: 0.14 }
+      ];
+      const sp = buildLoftedMesh(spSections, matPrim);
+      sp.position.x = side * 0.44;
+      bodyGroup.add(sp);
+
+      // Corong udara hitam + jalur warna sekunder
+      const intake = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.22, 0.08), matCarb);
+      intake.position.set(side * 0.46, 0.38, 0.65);
+      bodyGroup.add(intake);
+
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.11, 1.45), matSec);
+      stripe.position.set(side * 0.72, 0.36, -0.22);
+      stripe.rotation.y = side * 0.08;
+      bodyGroup.add(stripe);
+    });
+
+    // 4. Airbox, T-Cam & 2010 Shark Fin
+    const airbox = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 0.42, 12), matPrim);
+    airbox.rotation.x = Math.PI / 2;
+    airbox.position.set(0, 0.85, -0.34);
+    bodyGroup.add(airbox);
+
+    const tcam = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.045, 0.12), matAcc);
+    tcam.position.set(0, 1.03, -0.28);
+    bodyGroup.add(tcam);
+
+    const sharkShape = new THREE.Shape();
+    sharkShape.moveTo(0, 0);
+    sharkShape.lineTo(1.38, 0);
+    sharkShape.lineTo(1.38, 0.34);
+    sharkShape.lineTo(0.05, 0.38);
+    sharkShape.closePath();
+    const sharkGeo = new THREE.ExtrudeGeometry(sharkShape, { depth: 0.025, bevelEnabled: false });
+    sharkGeo.translate(-0.012, 0, -0.012);
+    const sharkFin = new THREE.Mesh(sharkGeo, matSec);
+    sharkFin.rotation.y = Math.PI / 2;
+    sharkFin.position.set(0.012, 0.54, -0.45);
+    bodyGroup.add(sharkFin);
+
+    // 5. Kokpit, Topi Keledar Pemandu & Stereng
+    const cockpit = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.78), matCarb);
+    cockpit.position.set(0, 0.51, 0.08);
+    bodyGroup.add(cockpit);
+
+    const helmet = new THREE.Mesh(
+      new THREE.SphereGeometry(0.145, 16, 12),
+      new THREE.MeshStandardMaterial({ color: driver.helmet || 0xfacc15, metalness: 0.3, roughness: 0.2 })
+    );
+    helmet.position.set(0, 0.72, -0.04);
+    bodyGroup.add(helmet);
+
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.065, 0.12), matCarb);
+    visor.position.set(0, 0.73, 0.07);
+    bodyGroup.add(visor);
+
+    const steerWheel = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.04), matCarb);
+    steerWheel.position.set(0, 0.58, 0.38);
+    steerWheel.rotation.x = -0.35;
+    bodyGroup.add(steerWheel);
+
+    // 6. Sayap Hadapan 2010 Lebar (1.80m) & Endplates
+    const fwMain = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.045, 0.42), matSec);
+    fwMain.position.set(0, 0.15, 2.34);
+    bodyGroup.add(fwMain);
+
+    const fwFlap = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.035, 0.22), matAcc);
+    fwFlap.position.set(0, 0.21, 2.16);
+    fwFlap.rotation.x = -0.26;
+    bodyGroup.add(fwFlap);
+
+    [-1, 1].forEach(s => {
+      const ep = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.25, 0.56), matPrim);
+      ep.position.set(s * 0.91, 0.24, 2.30);
+      bodyGroup.add(ep);
+      const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.22, 0.22), matCarb);
+      pylon.position.set(s * 0.11, 0.26, 2.30);
+      bodyGroup.add(pylon);
+    });
+
+    // 7. Sayap Belakang 2010 Tinggi & Sempit + Lampu Hujan + Ekzos
+    const rwMain = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.05, 0.28), matSec);
+    rwMain.position.set(0, 0.88, -2.14);
+    rwMain.rotation.x = 0.22;
+    bodyGroup.add(rwMain);
+
+    const rwFlap = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.04, 0.18), matAcc);
+    rwFlap.position.set(0, 0.95, -2.20);
+    rwFlap.rotation.x = 0.34;
+    bodyGroup.add(rwFlap);
+
+    const rwBeam = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.04, 0.16), matCarb);
+    rwBeam.position.set(0, 0.48, -2.08);
+    bodyGroup.add(rwBeam);
+
+    [-1, 1].forEach(s => {
+      const rep = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.58, 0.44), matPrim);
+      rep.position.set(s * 0.39, 0.68, -2.12);
+      bodyGroup.add(rep);
+    });
+
+    const rainLight = new THREE.Mesh(
+      new THREE.BoxGeometry(0.07, 0.10, 0.05),
+      new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.5 })
+    );
+    rainLight.position.set(0, 0.34, -2.20);
+    bodyGroup.add(rainLight);
+
+    // 8. Suspensi Double-Wishbone
+    const fSusp = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.035, 0.12), matCarb);
+    fSusp.position.set(0, 0.33, 1.52);
+    bodyGroup.add(fSusp);
+    const rSusp = new THREE.Mesh(new THREE.BoxGeometry(1.50, 0.04, 0.14), matCarb);
+    rSusp.position.set(0, 0.33, -1.52);
+    bodyGroup.add(rSusp);
+
+    // 9. 4 Tayar Slick Bulat + Rim Berjejari
+    const wheelMeshes = [];
+    const frontPivots = [];
+    const wheelSpecs = [
+      { x:  0.80, z:  1.52, r: 0.33, w: 0.33, front: true },
+      { x: -0.80, z:  1.52, r: 0.33, w: 0.33, front: true },
+      { x:  0.82, z: -1.52, r: 0.34, w: 0.40, front: false },
+      { x: -0.82, z: -1.52, r: 0.34, w: 0.40, front: false }
+    ];
+
+    wheelSpecs.forEach(ws => {
+      const pivot = new THREE.Group();
+      pivot.position.set(ws.x, ws.r, ws.z);
+      root.add(pivot);
+
+      const spinGroup = new THREE.Group();
+      pivot.add(spinGroup);
+
+      const tyre = new THREE.Mesh(new THREE.CylinderGeometry(ws.r, ws.r, ws.w, 22), matTyre);
+      tyre.rotation.z = Math.PI / 2;
+      tyre.castShadow = true;
+      spinGroup.add(tyre);
+
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(ws.r * 0.56, ws.r * 0.56, ws.w + 0.015, 16), matRim);
+      rim.rotation.z = Math.PI / 2;
+      spinGroup.add(rim);
+
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(ws.w + 0.025, ws.r * 0.95, 0.045), matCarb);
+      spinGroup.add(spoke);
+
+      wheelMeshes.push(spinGroup);
+      if (ws.front) frontPivots.push(pivot);
+    });
+
+    root.userData = { bodyGroup, wheelMeshes, frontPivots, steerWheel, rwFlap };
+    return root;
+  }
+
+  /* =========================================================================
+     5. PEMBINA LITAR 3D + PENGOPTIMUMAN RACING LINE F1 SEBENAR
+  ========================================================================= */
+  class CircuitData {
+    constructor(def) {
+      this.def = def;
+      this.trackWidth = def.trackWidth || 16;
+      this.samples = [];
+      this.totalLength = 0;
+      this.group = new THREE.Group();
+      this.racingLineMesh = null;
+      this.clouds = [];
+
+      this.buildSpline();
+      this.computeRacingLineAndSpeeds();
+      this.buildGeometry();
+    }
+
+    buildSpline() {
+      const pts = this.def.points.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+      const curve = new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.45);
+      const count = 560;
+      let dist = 0;
+      for (let i = 0; i < count; i++) {
+        const u = i / count;
+        const pos = curve.getPointAt(u);
+        const tan = curve.getTangentAt(u).normalize();
+        const right = new THREE.Vector3().crossVectors(tan, new THREE.Vector3(0, 1, 0)).normalize();
+        if (i > 0) dist += pos.distanceTo(this.samples[i - 1].pos);
+        this.samples.push({
+          idx: i,
+          pos,
+          tan,
+          right,
+          dist,
+          curv: 0,
+          lineCurv: 0,
+          lineOffset: 0,
+          optPos: pos.clone(),
+          cornerSpeed: 90,
+          targetSpeed: 90, // m/s (~324 km/h)
+          lineColor: 0     // 0=green, 1=yellow, 2=red
+        });
+      }
+      this.totalLength = dist + this.samples[count - 1].pos.distanceTo(this.samples[0].pos);
+    }
+
+    computeRacingLineAndSpeeds() {
+      const n = this.samples.length;
+      const halfW = this.trackWidth * 0.5;
+      const maxOff = halfW * 0.62;
+      const avgSeg = Math.max(1, this.totalLength / n);
+
+      // 1. Kira kelengkungan bertanda garis tengah (curv > 0 = belok kanan)
+      for (let i = 0; i < n; i++) {
+        const tPrev1 = this.samples[(i - 1 + n) % n].tan;
+        const tNext1 = this.samples[(i + 1) % n].tan;
+        const cY1 = tPrev1.x * tNext1.z - tPrev1.z * tNext1.x;
+        const ang1 = Math.acos(Math.max(-1, Math.min(1, tPrev1.dot(tNext1))));
+        const k1 = (ang1 / (avgSeg * 2)) * (cY1 >= 0 ? 1 : -1);
+
+        const tPrev2 = this.samples[(i - 2 + n) % n].tan;
+        const tNext2 = this.samples[(i + 2) % n].tan;
+        const cY2 = tPrev2.x * tNext2.z - tPrev2.z * tNext2.x;
+        const ang2 = Math.acos(Math.max(-1, Math.min(1, tPrev2.dot(tNext2))));
+        const k2 = (ang2 / (avgSeg * 4)) * (cY2 >= 0 ? 1 : -1);
+
+        this.samples[i].curv = Math.abs(k1) > Math.abs(k2) ? k1 : k2;
+      }
+
+      // 2. Jana Racing Line F1 sebenar (Luar -> Cium Apex Dalam -> Keluar Luar)
+      const rawOffsets = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const cNow = this.samples[i].curv;
+        let cAhead = 0, cPrev = 0;
+        for (let k = 3; k <= 10; k++) {
+          cAhead += this.samples[(i + k) % n].curv;
+          cPrev += this.samples[(i - k + n) % n].curv;
+        }
+        cAhead /= 8;
+        cPrev /= 8;
+
+        if (Math.abs(cNow) > 0.011) {
+          // Di selekoh / apex: rapati kerb dalam
+          rawOffsets[i] = Math.sign(cNow) * Math.min(maxOff, Math.abs(cNow) * 195);
+        } else {
+          // Sebelum atau selepas selekoh: buka laluan luar untuk besarkan jejari selekoh
+          const setupCurv = Math.abs(cAhead) > Math.abs(cPrev) ? cAhead : cPrev;
+          if (Math.abs(setupCurv) > 0.009) {
+            rawOffsets[i] = -Math.sign(setupCurv) * Math.min(maxOff * 0.80, Math.abs(setupCurv) * 150);
+          } else {
+            rawOffsets[i] = 0;
+          }
+        }
+      }
+
+      // 3. Pelicinan berulang (minimum-curvature smoothing) supaya peralihan S-curve lancar
+      const offsets = new Float32Array(rawOffsets);
+      const nextOffsets = new Float32Array(n);
+      for (let pass = 0; pass < 14; pass++) {
+        for (let i = 0; i < n; i++) {
+          const avg = (
+            offsets[(i - 2 + n) % n] * 0.14 +
+            offsets[(i - 1 + n) % n] * 0.24 +
+            offsets[i] * 0.24 +
+            offsets[(i + 1) % n] * 0.24 +
+            offsets[(i + 2) % n] * 0.14
+          );
+          // Kekalkan sedikit daya tarikan ke apex pada selekoh ketat
+          const blend = Math.abs(this.samples[i].curv) > 0.016 ? (avg * 0.88 + rawOffsets[i] * 0.12) : avg;
+          nextOffsets[i] = Math.max(-maxOff, Math.min(maxOff, blend));
+        }
+        offsets.set(nextOffsets);
+      }
+
+      for (let i = 0; i < n; i++) {
+        const s = this.samples[i];
+        s.lineOffset = offsets[i];
+        s.optPos = s.pos.clone().addScaledVector(s.right, s.lineOffset);
+      }
+
+      // 4. Kira kelengkungan sebenar di atas Racing Line yang sudah dioptimumkan
+      const optTan = [];
+      for (let i = 0; i < n; i++) {
+        const pPrev = this.samples[(i - 1 + n) % n].optPos;
+        const pNext = this.samples[(i + 1) % n].optPos;
+        optTan.push(new THREE.Vector3().subVectors(pNext, pPrev).normalize());
+      }
+      for (let i = 0; i < n; i++) {
+        const tPrev = optTan[(i - 1 + n) % n];
+        const tNext = optTan[(i + 1) % n];
+        const cY = tPrev.x * tNext.z - tPrev.z * tNext.x;
+        const ang = Math.acos(Math.max(-1, Math.min(1, tPrev.dot(tNext))));
+        const ds = this.samples[(i - 1 + n) % n].optPos.distanceTo(this.samples[(i + 1) % n].optPos);
+        this.samples[i].lineCurv = (ang / Math.max(2, ds)) * (cY >= 0 ? 1 : -1);
+      }
+
+      // 5. Hitung kelajuan selekoh sebenar mengikut keupayaan fizikal stereng kereta!
+      //    Guna titik tetap: effCurv * v = 0.80 * maxCarYawRate(v) (beri margin 20% utk Hard/Expert menolak lebih rapat ke had!)
+      for (let i = 0; i < n; i++) {
+        let peakAbs = 0;
+        for (let k = -1; k <= 1; k++) {
+          const s = this.samples[(i + k + n) % n];
+          const kEff = Math.max(Math.abs(s.lineCurv), Math.abs(s.curv) * 0.82);
+          if (kEff > peakAbs) peakAbs = kEff;
+        }
+
+        let v = 90;
+        if (peakAbs > 0.0007) {
+          for (let it = 0; it < 7; it++) {
+            const omega = maxCarYawRate(v);
+            const vNew = Math.min(90, (0.80 * omega) / peakAbs);
+            v = v * 0.35 + vNew * 0.65;
+          }
+        }
+        const safeCorner = Math.max(22, Math.min(90, v));
+        this.samples[i].cornerSpeed = safeCorner;
+        this.samples[i].targetSpeed = safeCorner;
+      }
+
+      // 6. Sampul brek ke belakang untuk visual Racing Line Hijau/Kuning/Merah (sepadan dgn brek lewat sebenar!)
+      for (let pass = 0; pass < 3; pass++) {
+        for (let i = n - 1; i >= 0; i--) {
+          const cur = this.samples[i];
+          const nxt = this.samples[(i + 1) % n];
+          const ds = cur.optPos.distanceTo(nxt.optPos);
+          const vNext = nxt.targetSpeed;
+          const visualBrakeDecel = 36.0 + 0.0010 * vNext * vNext;
+          const vAllowed = Math.sqrt(vNext * vNext + 2 * visualBrakeDecel * ds);
+          if (vAllowed < cur.targetSpeed) cur.targetSpeed = vAllowed;
+        }
+      }
+
+      // 7. Kod warna 2D Racing Line (Hijau / Kuning / Merah)
+      for (let i = 0; i < n; i++) {
+        const cur = this.samples[i];
+        const ahead = this.samples[(i + 3) % n];
+        if (ahead.targetSpeed < cur.targetSpeed - 4.0) cur.lineColor = 2; // Merah (Zon Brek Lewat)
+        else if (cur.cornerSpeed < 64) cur.lineColor = 1;                 // Kuning (Selekoh)
+        else cur.lineColor = 0;                                           // Hijau (Gas penuh)
+      }
+    }
+
+    getSampleAtDist(d) {
+      let md = d % this.totalLength;
+      if (md < 0) md += this.totalLength;
+      const approxIdx = Math.floor((md / this.totalLength) * this.samples.length) % this.samples.length;
+      return this.samples[approxIdx];
+    }
+
+    findClosestSample(pos, hintIdx) {
+      const n = this.samples.length;
+      let bestIdx = 0;
+      let bestD2 = Infinity;
+      if (typeof hintIdx === 'number') {
+        for (let k = -24; k <= 24; k++) {
+          const i = (hintIdx + k + n) % n;
+          const dx = this.samples[i].pos.x - pos.x;
+          const dz = this.samples[i].pos.z - pos.z;
+          const d2 = dx * dx + dz * dz;
+          if (d2 < bestD2) { bestD2 = d2; bestIdx = i; }
+        }
+        if (bestD2 < 1600) return this.samples[bestIdx];
+      }
+      for (let i = 0; i < n; i++) {
+        const dx = this.samples[i].pos.x - pos.x;
+        const dz = this.samples[i].pos.z - pos.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < bestD2) { bestD2 = d2; bestIdx = i; }
+      }
+      return this.samples[bestIdx];
+    }
+
+    // Reben jalan menghadap ke atas (+Y) dengan urutan segi tiga tepat!
+    buildRibbon(leftOff, rightOff, yOff, mat, uvScale) {
+      const n = this.samples.length;
+      const pos = [];
+      const uvs = [];
+      const idx = [];
+      let dist = 0;
+
+      for (let i = 0; i <= n; i++) {
+        const s = this.samples[i % n];
+        if (i > 0) dist += s.pos.distanceTo(this.samples[(i - 1) % n].pos);
+        const pL = s.pos.clone().addScaledVector(s.right, leftOff);
+        const pR = s.pos.clone().addScaledVector(s.right, rightOff);
+        pos.push(pL.x, pL.y + yOff, pL.z);
+        pos.push(pR.x, pR.y + yOff, pR.z);
+        uvs.push(0, dist * uvScale);
+        uvs.push(1, dist * uvScale);
+      }
+
+      for (let i = 0; i < n; i++) {
+        const v0L = i * 2;
+        const v0R = i * 2 + 1;
+        const v1L = (i + 1) * 2;
+        const v1R = (i + 1) * 2 + 1;
+        idx.push(v0L, v0R, v1L);
+        idx.push(v0R, v1R, v1L);
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    buildBarrierWall(latOff, height, mat, uvScale) {
+      const n = this.samples.length;
+      const pos = [];
+      const uvs = [];
+      const idx = [];
+      let dist = 0;
+
+      for (let i = 0; i <= n; i++) {
+        const s = this.samples[i % n];
+        if (i > 0) dist += s.pos.distanceTo(this.samples[(i - 1) % n].pos);
+        const p = s.pos.clone().addScaledVector(s.right, latOff);
+        pos.push(p.x, p.y - 0.3, p.z);
+        pos.push(p.x, p.y + height, p.z);
+        uvs.push(dist * uvScale, 0);
+        uvs.push(dist * uvScale, 1);
+      }
+
+      for (let i = 0; i < n; i++) {
+        const b0 = i * 2, t0 = i * 2 + 1;
+        const b1 = (i + 1) * 2, t1 = (i + 1) * 2 + 1;
+        idx.push(b0, b1, t0);
+        idx.push(b1, t1, t0);
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+      return new THREE.Mesh(geo, mat);
+    }
+
+    buildRacingLine() {
+      const n = this.samples.length;
+      const pos = [];
+      const col = [];
+      const idx = [];
+      const halfW = 0.62;
+      const palette = [
+        new THREE.Color(0x22c55e), // Hijau
+        new THREE.Color(0xfacc15), // Kuning
+        new THREE.Color(0xef4444)  // Merah
+      ];
+
+      for (let i = 0; i <= n; i++) {
+        const s = this.samples[i % n];
+        const center = s.optPos || s.pos.clone().addScaledVector(s.right, s.lineOffset);
+        const pL = center.clone().addScaledVector(s.right, -halfW);
+        const pR = center.clone().addScaledVector(s.right,  halfW);
+        pos.push(pL.x, pL.y + 0.08, pL.z);
+        pos.push(pR.x, pR.y + 0.08, pR.z);
+        const c = palette[s.lineColor];
+        col.push(c.r, c.g, c.b, c.r, c.g, c.b);
+      }
+
+      for (let i = 0; i < n; i++) {
+        const v0L = i * 2, v0R = i * 2 + 1;
+        const v1L = (i + 1) * 2, v1R = (i + 1) * 2 + 1;
+        idx.push(v0L, v0R, v1L);
+        idx.push(v0R, v1R, v1L);
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+      const mat = new THREE.MeshBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.78,
+        side: THREE.DoubleSide
+      });
+      this.racingLineMesh = new THREE.Mesh(geo, mat);
+      this.group.add(this.racingLineMesh);
+    }
+
+    isClearOfTrack(x, z, minClear) {
+      const c2 = minClear * minClear;
+      for (let i = 0; i < this.samples.length; i += 3) {
+        const dx = this.samples[i].pos.x - x;
+        const dz = this.samples[i].pos.z - z;
+        if (dx * dx + dz * dz < c2) return false;
+      }
+      return true;
+    }
+
+    buildGeometry() {
+      const hw = this.trackWidth * 0.5;
+      const kw = 1.65;
+      const rw = 8.5;
+
+      // 1. Permukaan Tanah Hijau Luas
+      const groundMat = new THREE.MeshLambertMaterial({ map: createGrassTexture(this.def.groundColor) });
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(3400, 3400), groundMat);
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.set(60, -2.2, 0);
+      ground.receiveShadow = true;
+      this.group.add(ground);
+
+      // 2. Asfalt, Kerb Merah-Putih, Run-Off, dan 2D Racing Line
+      const asphaltMat = new THREE.MeshStandardMaterial({
+        map: createAsphaltTexture(),
+        roughness: 0.82,
+        metalness: 0.05,
+        side: THREE.DoubleSide
+      });
+      const kerbMat = new THREE.MeshLambertMaterial({ map: createKerbTexture(), side: THREE.DoubleSide });
+      const runoffMat = new THREE.MeshLambertMaterial({ color: 0x3b444f, side: THREE.DoubleSide });
+
+      this.group.add(this.buildRibbon(-hw, hw, 0.02, asphaltMat, 0.065));
+      this.group.add(this.buildRibbon(-(hw + kw), -hw, 0.04, kerbMat, 0.25));
+      this.group.add(this.buildRibbon(hw, hw + kw, 0.04, kerbMat, 0.25));
+      this.group.add(this.buildRibbon(-(hw + kw + rw), -(hw + kw), -0.02, runoffMat, 0.05));
+      this.group.add(this.buildRibbon(hw + kw, hw + kw + rw, -0.02, runoffMat, 0.05));
+
+      this.buildRacingLine();
+
+      // 3. Penghadang Berpenaja di Kiri & Kanan Litar
+      const barrierOff = hw + kw + rw;
+      const barrierMat = new THREE.MeshLambertMaterial({
+        map: createSponsorBarrierTexture(this.def.isSepang),
+        side: THREE.DoubleSide
+      });
+      this.group.add(this.buildBarrierWall(-barrierOff, 1.85, barrierMat, 0.015));
+      this.group.add(this.buildBarrierWall( barrierOff, 1.85, barrierMat, 0.015));
+
+      // 4. Garisan Mula / Tamat & Gantri Lampu FIA
+      const sf = this.samples[0];
+      const sfGroup = new THREE.Group();
+      sfGroup.position.copy(sf.pos);
+      sfGroup.rotation.y = Math.atan2(sf.tan.x, sf.tan.z);
+
+      // Garisan kotak hitam-putih
+      const chkCanvas = document.createElement('canvas');
+      chkCanvas.width = 256; chkCanvas.height = 64;
+      const cctx = chkCanvas.getContext('2d');
+      for (let y = 0; y < 2; y++) {
+        for (let x = 0; x < 8; x++) {
+          cctx.fillStyle = (x + y) % 2 === 0 ? '#ffffff' : '#111827';
+          cctx.fillRect(x * 32, y * 32, 32, 32);
+        }
+      }
+      const sfLine = new THREE.Mesh(
+        new THREE.PlaneGeometry(this.trackWidth, 2.6),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(chkCanvas) })
+      );
+      sfLine.rotation.x = -Math.PI / 2;
+      sfLine.position.y = 0.06;
+      sfGroup.add(sfLine);
+
+      // Gantri Start
+      const pillarMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.4, roughness: 0.4 });
+      const span = hw + 3.2;
+      [-1, 1].forEach(s => {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.9, 9.5, 0.9), pillarMat);
+        p.position.set(s * span, 4.75, 0);
+        sfGroup.add(p);
+      });
+      const bannerTex = createBannerTexture(
+        this.def.isSepang ? 'PETRONAS MALAYSIAN GP' : 'F1 2010 GRAND PRIX',
+        this.def.isSepang ? '#00a19c' : '#dc2626',
+        '#ffffff',
+        this.def.isSepang ? 'SEPANG INTERNATIONAL CIRCUIT' : this.def.shortName
+      );
+      const bridge = new THREE.Mesh(
+        new THREE.BoxGeometry(span * 2 + 1.4, 2.1, 1.4),
+        new THREE.MeshLambertMaterial({ map: bannerTex })
+      );
+      bridge.position.set(0, 8.8, 0);
+      sfGroup.add(bridge);
+      this.group.add(sfGroup);
+
+      // 5. Awan 3D & Bukit Kejauhan (Terutama untuk Sepang & semua litar)
+      this.buildSkyCloudsAndHills();
+
+      // 6. Mercu Tanda Khas Sepang (Tanpa Penonton!) + Papan Brek 150 / 100 / 50
+      if (this.def.isSepang) {
+        this.buildSepangLandmarks();
+      } else {
+        this.buildGenericTrees();
+      }
+    }
+
+    buildSkyCloudsAndHills() {
+      // Bukit hijau kejauhan mengelilingi kaki langit
+      const hillMat = new THREE.MeshLambertMaterial({ color: this.def.isSepang ? 0x2a6635 : 0x2c4c34 });
+      for (let i = 0; i < 24; i++) {
+        const ang = (i / 24) * Math.PI * 2;
+        const r = 980 + (i % 3) * 140;
+        const h = 55 + (i * 29) % 75;
+        const rad = 140 + (i * 37) % 90;
+        const hill = new THREE.Mesh(new THREE.ConeGeometry(rad, h, 7), hillMat);
+        hill.position.set(Math.cos(ang) * r + 50, h * 0.42 - 6, Math.sin(ang) * r);
+        this.group.add(hill);
+      }
+
+      // Gugusan Awan 3D lembut bergerak perlahan
+      const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+      const cloudCount = this.def.isSepang ? 28 : 16;
+      for (let i = 0; i < cloudCount; i++) {
+        const grp = new THREE.Group();
+        const puffs = 3 + (i % 3);
+        for (let p = 0; p < puffs; p++) {
+          const s = 18 + ((i * 7 + p * 11) % 18);
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(s, 9, 7), cloudMat);
+          puff.scale.set(1.5, 0.55, 1.1);
+          puff.position.set((p - 1) * 18, (p % 2) * 5, ((p * 13) % 12) - 6);
+          grp.add(puff);
+        }
+        const ang = (i / cloudCount) * Math.PI * 2;
+        const dist = 260 + (i * 97) % 680;
+        grp.position.set(Math.cos(ang) * dist, 135 + (i % 4) * 28, Math.sin(ang) * dist);
+        grp.userData.speed = 2.5 + (i % 4) * 1.1;
+        this.clouds.push(grp);
+        this.group.add(grp);
+      }
+    }
+
+    buildSepangLandmarks() {
+      const whiteRoof = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45, metalness: 0.1 });
+      const concrete = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8 });
+      const seatTier = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.7, roughness: 0.2 });
+
+      // A. Grandstand Utama Berkembar Bumbung Bunga Raya (di antara Pit Straight Z=-24 & Back Straight Z=+68..+104)
+      const mainStand = new THREE.Group();
+      mainStand.position.set(70, 0, 28);
+      const standBase = new THREE.Mesh(new THREE.BoxGeometry(270, 10, 26), concrete);
+      standBase.position.y = 5;
+      mainStand.add(standBase);
+      // Tempat duduk bertingkat KOSONG (tiada penonton)
+      for (let t = 0; t < 3; t++) {
+        const tierN = new THREE.Mesh(new THREE.BoxGeometry(260, 2.2, 4), seatTier);
+        tierN.position.set(0, 3 + t * 2.5, -13 + t * 2.2);
+        mainStand.add(tierN);
+        const tierS = new THREE.Mesh(new THREE.BoxGeometry(260, 2.2, 4), seatTier);
+        tierS.position.set(0, 3 + t * 2.5, 13 - t * 2.2);
+        mainStand.add(tierS);
+      }
+      // Kanopi bumbung bunga raya putih ikonik Sepang
+      for (let k = -4; k <= 4; k++) {
+        const canopy = new THREE.Mesh(new THREE.ConeGeometry(24, 5.5, 4), whiteRoof);
+        canopy.rotation.y = Math.PI / 4;
+        canopy.scale.set(1.05, 1, 1.45);
+        canopy.position.set(k * 30, 16.5, 0);
+        mainStand.add(canopy);
+      }
+      this.group.add(mainStand);
+
+      // B. Bangunan Pit & Menara Kawalan Perlumbaan di utara Pit Straight (Z = -60)
+      const pitBuilding = new THREE.Mesh(new THREE.BoxGeometry(230, 11, 16), concrete);
+      pitBuilding.position.set(40, 5.5, -62);
+      this.group.add(pitBuilding);
+
+      const pitRoof = new THREE.Mesh(new THREE.BoxGeometry(234, 1.2, 19), whiteRoof);
+      pitRoof.position.set(40, 11.4, -62);
+      this.group.add(pitRoof);
+
+      // Menara Kawalan Kaca Bulat Sepang
+      const tower = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 6.5, 22, 16), concrete);
+      tower.position.set(175, 11, -60);
+      this.group.add(tower);
+      const towerTop = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 6.5, 6, 16), glassMat);
+      towerTop.position.set(175, 24, -60);
+      this.group.add(towerTop);
+
+      // C. K1 Grandstand kosong di selekoh 1 (Barat)
+      const k1 = new THREE.Group();
+      k1.position.set(-438, 0, -45);
+      k1.rotation.y = Math.PI / 2;
+      const k1Base = new THREE.Mesh(new THREE.BoxGeometry(82, 9, 18), seatTier);
+      k1Base.position.y = 4.5;
+      k1.add(k1Base);
+      const k1Roof = new THREE.Mesh(new THREE.BoxGeometry(86, 1.4, 24), whiteRoof);
+      k1Roof.position.set(0, 13.5, 2);
+      k1.add(k1Roof);
+      this.group.add(k1);
+
+      // D. Jambatan Penaja PETRONAS (Pit Straight) & MALAYSIA (Back Straight)
+      this.addOverheadBridge(this.findClosestSample(new THREE.Vector3(-120, 0, -24)), 'PETRONAS', '#00a19c', '#ffffff', 'PRIMAX 95');
+      this.addOverheadBridge(this.findClosestSample(new THREE.Vector3(120, 0, 74)), 'MALAYSIA', '#0f172a', '#facc15', 'VISIT MALAYSIA • BRIDGESTONE');
+
+      // E. Papan Jarak Brek 150 / 100 / 50 di semua selekoh utama Sepang
+      const brakingTargets = [
+        new THREE.Vector3(-340, 0, -24),  // Turn 1
+        new THREE.Vector3(  30, 0, -445), // Turn 4
+        new THREE.Vector3( 160, 0,  112), // Turn 9
+        new THREE.Vector3( 210, 0,  405), // Turn 11
+        new THREE.Vector3(-318, 0,  185), // Turn 14
+        new THREE.Vector3( 395, 0,   28)  // Turn 15
+      ];
+      brakingTargets.forEach(pt => {
+        const apex = this.findClosestSample(pt);
+        this.placeBrakingBoardsBefore(apex.idx);
+      });
+
+      // F. Pokok Kelapa Sawit Tropika (bebas dari permukaan jalan)
+      const trunkMat = new THREE.MeshLambertMaterial({ color: 0x6b4f35 });
+      const leafMat = new THREE.MeshLambertMaterial({ color: 0x1e6b2d });
+      for (let i = 0; i < 150; i++) {
+        const x = ((i * 193) % 1250) - 560;
+        const z = ((i * 271) % 1150) - 560;
+        if (!this.isClearOfTrack(x, z, 36)) continue;
+        // Elak bangunan utama
+        if (x > -100 && x < 230 && z > -85 && z < 52) continue;
+
+        const palm = new THREE.Group();
+        palm.position.set(x, -1.5, z);
+        const h = 11 + (i % 5) * 1.8;
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.55, h, 6), trunkMat);
+        trunk.position.y = h * 0.5;
+        palm.add(trunk);
+
+        for (let f = 0; f < 5; f++) {
+          const frond = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.25, 1.25), leafMat);
+          frond.position.y = h;
+          frond.rotation.y = (f / 5) * Math.PI * 2;
+          frond.rotation.z = -0.32;
+          palm.add(frond);
+        }
+        this.group.add(palm);
+      }
+    }
+
+    addOverheadBridge(sample, title, bg, fg, sub) {
+      const grp = new THREE.Group();
+      grp.position.copy(sample.pos);
+      grp.rotation.y = Math.atan2(sample.tan.x, sample.tan.z);
+      const span = this.trackWidth * 0.5 + 4.5;
+      const pilMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.5 });
+      [-1, 1].forEach(s => {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(1.1, 10, 1.4), pilMat);
+        p.position.set(s * span, 5, 0);
+        grp.add(p);
+      });
+      const tex = createBannerTexture(title, bg, fg, sub);
+      const deck = new THREE.Mesh(
+        new THREE.BoxGeometry(span * 2 + 2.2, 2.8, 2.4),
+        new THREE.MeshLambertMaterial({ map: tex })
+      );
+      deck.position.set(0, 9.2, 0);
+      grp.add(deck);
+      this.group.add(grp);
+    }
+
+    placeBrakingBoardsBefore(apexIdx) {
+      const n = this.samples.length;
+      const avgSeg = this.totalLength / n;
+      const boards = [
+        { m: 150, steps: Math.round(150 / avgSeg) },
+        { m: 100, steps: Math.round(100 / avgSeg) },
+        { m:  50, steps: Math.round( 50 / avgSeg) }
+      ];
+      boards.forEach(b => {
+        const s = this.samples[(apexIdx - b.steps + n) % n];
+        const tex = createBrakingBoardTexture(b.m);
+        const board = new THREE.Mesh(
+          new THREE.BoxGeometry(2.2, 1.5, 0.16),
+          new THREE.MeshLambertMaterial({ map: tex })
+        );
+        const sideSign = s.curv >= 0 ? -1 : 1; // Letak di sebelah luar selekoh
+        const pos = s.pos.clone().addScaledVector(s.right, sideSign * (this.trackWidth * 0.5 + 3.2));
+        board.position.set(pos.x, pos.y + 1.3, pos.z);
+        board.rotation.y = Math.atan2(-s.tan.x, -s.tan.z);
+        this.group.add(board);
+      });
+    }
+
+    buildGenericTrees() {
+      const trunkMat = new THREE.MeshLambertMaterial({ color: 0x5c4033 });
+      const pineMat = new THREE.MeshLambertMaterial({ color: 0x1e4d2b });
+      for (let i = 0; i < 120; i++) {
+        const x = ((i * 211) % 1200) - 560;
+        const z = ((i * 293) % 1100) - 550;
+        if (!this.isClearOfTrack(x, z, 34)) continue;
+        const tree = new THREE.Group();
+        tree.position.set(x, -1.5, z);
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.6, 5, 6), trunkMat);
+        trunk.position.y = 2.5;
+        tree.add(trunk);
+        const top = new THREE.Mesh(new THREE.ConeGeometry(4.2, 12, 7), pineMat);
+        top.position.y = 9.5;
+        tree.add(top);
+        this.group.add(tree);
+      }
+    }
+
+    updateEnvironment(dt) {
+      for (const c of this.clouds) {
+        c.position.x += c.userData.speed * dt;
+        if (c.position.x > 1100) c.position.x = -1100;
+      }
+    }
+  }
+
+  /* =========================================================================
+     6. FIZIK ARKED F1 LANCAR, SLIPSTREAM & AI KOMPETITIF BERPRESTASI TINGGI
+  ========================================================================= */
+  class F1Racer {
+    constructor(team, driver, isPlayer, circuit, startIdx, lateralOffset, aiLevel) {
+      this.team = team;
+      this.driver = driver;
+      this.isPlayer = isPlayer;
+      this.circuit = circuit;
+      this.aiLevel = aiLevel || 'medium';
+
+      this.mesh = createF1Car2010(team, driver);
+      this.sampleIdx = startIdx;
+      const s = circuit.samples[startIdx];
+      this.pos = s.pos.clone().addScaledVector(s.right, lateralOffset);
+      this.heading = Math.atan2(s.tan.x, s.tan.z);
+      this.speed = 0; // m/s
+      this.gear = 1;
+      this.rpm = 4500;
+      this.steerVis = 0;
+      this.drsActive = false;
+      this.pitch = 0;
+      this.roll = 0;
+
+      // Lap & progress tracking
+      this.lap = 1;
+      this.lapTime = 0;
+      this.bestLap = null;
+      this.finished = false;
+      this.finishTime = 0;
+      this.passedHalf = false;
+      this.progress = 0;
+
+      // Penalaan prestasi AI realistik & mencabar (selaras dgn fizik sebenar kereta)
+      const aiPresets = {
+        easy:   { pace: 0.900, accel: 0.900, corner: 0.83, brakeBase: 31.0, brakeAero: 0.0008, launchMax: 0.16, drsMin: 56 },
+        medium: { pace: 0.955, accel: 0.965, corner: 0.96, brakeBase: 38.0, brakeAero: 0.0010, launchMax: 0.10, drsMin: 47 },
+        hard:   { pace: 0.992, accel: 1.000, corner: 1.05, brakeBase: 43.0, brakeAero: 0.0012, launchMax: 0.05, drsMin: 41 },
+        expert: { pace: 1.012, accel: 1.028, corner: 1.12, brakeBase: 47.5, brakeAero: 0.0013, launchMax: 0.02, drsMin: 38 }
+      };
+      const base = aiPresets[this.aiLevel] || aiPresets.medium;
+      const tierBoost = TEAM_TIER_BOOST[team.id] || 0;
+      const skillJitter = 0.988 + Math.random() * 0.024;
+
+      this.aiPace = Math.min(1.028, (base.pace + tierBoost) * skillJitter);
+      this.aiAccel = Math.min(1.055, (base.accel + tierBoost * 0.9) * skillJitter);
+      this.aiCorner = Math.min(1.15, (base.corner + tierBoost * 1.1) * skillJitter);
+      this.aiBrakeBase = base.brakeBase;
+      this.aiBrakeAero = base.brakeAero;
+      this.aiDrsMin = base.drsMin;
+      this.aiLaneOffset = (Math.random() - 0.5) * 1.4;
+
+      // Memori pemanduan AI pantas & bersih
+      this.aiCurrentLat = lateralOffset;
+      this.aiSteerSmooth = 0;
+      this.aiOvertakeSide = 0;
+      this.aiOvertakeTimer = 0;
+      this.aiLaunchDelay = isPlayer ? 0 : (0.01 + Math.random() * base.launchMax);
+      this.aiRaceElapsed = 0;
+      this.stuckTimer = 0;
+
+      this.syncMesh(0);
+    }
+
+    resetToTrack() {
+      const s = this.circuit.samples[this.sampleIdx];
+      this.pos.copy(s.pos);
+      this.heading = Math.atan2(s.tan.x, s.tan.z);
+      this.speed = Math.min(this.speed, 18);
+      this.aiCurrentLat = 0;
+      this.stuckTimer = 0;
+    }
+
+    computeAIInput(allRacers, dt) {
+      this.aiRaceElapsed += dt;
+      const n = this.circuit.samples.length;
+      const avgSeg = Math.max(1, this.circuit.totalLength / n);
+      const halfW = this.circuit.trackWidth * 0.5;
+      const safeEdge = halfW - 1.65;
+      const curSample = this.circuit.samples[this.sampleIdx];
+
+      // Pelepasan grid tajam seperti perlumbaan F1 sebenar
+      if (this.aiRaceElapsed < this.aiLaunchDelay) {
+        return { steer: 0, throttle: 0.72, brake: 0, drs: false };
+      }
+
+      // 1. Semak ketajaman selekoh di hadapan (di atas Racing Line sebenar)
+      let maxCurvAhead = 0;
+      for (let k = 0; k <= 5; k++) {
+        const sAhead = this.circuit.samples[(this.sampleIdx + k) % n];
+        const c = Math.max(Math.abs(sAhead.lineCurv), Math.abs(sAhead.curv) * 0.85);
+        if (c > maxCurvAhead) maxCurvAhead = c;
+      }
+
+      // Lookahead pendek di selekoh ketat (12–17m) & lebih jauh di laluan lurus (26–34m)
+      let lookDist = 12 + this.speed * 0.26;
+      if (maxCurvAhead > 0.016) {
+        const tighten = Math.min(1, (maxCurvAhead - 0.016) / 0.032);
+        lookDist *= (1 - tighten * 0.42);
+      }
+      lookDist = Math.max(12, Math.min(34, lookDist));
+      const lookSteps = Math.max(2, Math.min(6, Math.round(lookDist / avgSeg)));
+      const targetSample = this.circuit.samples[(this.sampleIdx + lookSteps) % n];
+
+      // Posisi sisi semasa di atas litar
+      const relCur = this.pos.clone().sub(curSample.pos);
+      const curLat = relCur.dot(curSample.right);
+
+      // 2. Pengesanan trafik, sedutan angin (slipstream), dan memintas agresif yang adil
+      if (this.aiOvertakeTimer > 0) this.aiOvertakeTimer -= dt;
+      let targetLat = targetSample.lineOffset + this.aiLaneOffset * 0.14;
+      let trafficSpeedCap = 999;
+
+      const fx = Math.sin(this.heading), fz = Math.cos(this.heading);
+      const rx = -fz, rz = fx; // Vektor kanan kereta
+
+      for (const other of allRacers) {
+        if (other === this) continue;
+        const dx = other.pos.x - this.pos.x;
+        const dz = other.pos.z - this.pos.z;
+        const distSq = dx * dx + dz * dz;
+        if (distSq > 1300 || distSq < 0.01) continue; // > 36m abaikan
+
+        const fwdDot = dx * fx + dz * fz;
+        const latDot = dx * rx + dz * rz; // + bermaksud kereta lain di KANAN kita
+
+        // A. Roda-ke-roda: kekalkan jarak sisi yang adil tanpa membuang diri keluar litar
+        if (fwdDot > -4.6 && fwdDot < 5.6 && Math.abs(latDot) < 3.1) {
+          const pushDir = latDot >= 0 ? -1 : 1;
+          targetLat = curLat + pushDir * (3.1 - Math.abs(latDot) + 0.55);
+        }
+        // B. Kereta di hadapan: keluar awal & kekal gas penuh semasa memintas
+        else if (fwdDot >= 5.6 && fwdDot < 36 && Math.abs(latDot) < 3.6) {
+          const otherRel = other.pos.clone().sub(curSample.pos);
+          const otherLat = otherRel.dot(curSample.right);
+
+          if (this.aiOvertakeTimer <= 0) {
+            if (otherLat > 1.2) this.aiOvertakeSide = -1;
+            else if (otherLat < -1.2) this.aiOvertakeSide = 1;
+            else this.aiOvertakeSide = (curSample.lineOffset >= 0 ? -1 : 1);
+            this.aiOvertakeTimer = 1.1;
+          }
+          targetLat = otherLat + this.aiOvertakeSide * 3.4;
+
+          // Hanya kurangkan sedikit kelajuan jika benar-benar rapat di belakang sayap belakang
+          if (fwdDot < 7.2 && Math.abs(latDot) < 1.85) {
+            trafficSpeedCap = Math.min(trafficSpeedCap, other.speed * 0.99);
+          }
+        }
+      }
+
+      // Kekalkan sasaran lorong AI dalam asfalt & peralihan pantas
+      targetLat = Math.max(-safeEdge, Math.min(safeEdge, targetLat));
+      this.aiCurrentLat += (targetLat - this.aiCurrentLat) * Math.min(1, dt * 6.5);
+
+      // 3. Kawalan Stereng Pure-Pursuit + Curvature Feedforward (seperti refleks pemandu pro!)
+      const targetPos = targetSample.pos.clone().addScaledVector(targetSample.right, this.aiCurrentLat);
+      const aimHeading = Math.atan2(targetPos.x - this.pos.x, targetPos.z - this.pos.z);
+      const diffAim = normalizeAngle(aimHeading - this.heading);
+      const trackHeading = Math.atan2(curSample.tan.x, curSample.tan.z);
+      const diffTrack = normalizeAngle(trackHeading - this.heading);
+
+      const ffSpeed = Math.max(12, this.speed);
+      const ffYaw = targetSample.lineCurv * ffSpeed;
+      const ffSteer = Math.max(-1, Math.min(1, ffYaw / Math.max(0.5, maxCarYawRate(ffSpeed))));
+      const fbSteer = -diffAim * 3.35 - diffTrack * 0.22;
+      const rawSteer = Math.max(-1, Math.min(1, ffSteer * 0.48 + fbSteer));
+      this.aiSteerSmooth += (rawSteer - this.aiSteerSmooth) * Math.min(1, dt * 22);
+
+      // 4. Sampul Brek Dinamik Sebenar mengikut kemahiran brek setiap tahap AI (sehingga 150m ke hadapan)
+      const effDecel = this.aiBrakeBase + this.aiBrakeAero * this.speed * this.speed;
+      let minBrakeTarget = curSample.cornerSpeed * this.aiCorner;
+      let distAccum = 0;
+      for (let k = 1; k <= 20; k++) {
+        const sPrev = this.circuit.samples[(this.sampleIdx + k - 1) % n];
+        const sNext = this.circuit.samples[(this.sampleIdx + k) % n];
+        distAccum += sPrev.optPos.distanceTo(sNext.optPos);
+        const cornerCap = sNext.cornerSpeed * this.aiCorner;
+        const safeDist = Math.max(0, distAccum - 2.5);
+        const vAllow = Math.sqrt(cornerCap * cornerCap + 2 * effDecel * safeDist);
+        if (vAllow < minBrakeTarget) minBrakeTarget = vAllow;
+      }
+
+      let wantSpeed = Math.min(minBrakeTarget, 94.5 * this.aiPace, trafficSpeedCap);
+
+      // Perlindungan jika sudut kereta terlalu serong selepas langgaran
+      if (Math.abs(diffAim) > 0.48) {
+        wantSpeed *= Math.max(0.62, 1.0 - (Math.abs(diffAim) - 0.48) * 0.75);
+      }
+      // Hanya perlahan jika benar-benar melepasi kerb ke rumput luar
+      if (Math.abs(curLat) > halfW + 1.5) {
+        wantSpeed = Math.min(wantSpeed, 42);
+      }
+
+      // 5. Kawalan Gas & Brek Padu (100% full throttle di lurus & semasa pecut keluar selekoh!)
+      let throttle = 0, brake = 0;
+      const overSpeed = this.speed - wantSpeed;
+      if (overSpeed > 0.9) {
+        brake = Math.min(1, 0.35 + overSpeed / 6.5);
+        throttle = 0;
+      } else if (overSpeed > -1.0 && wantSpeed < 82) {
+        throttle = Math.max(0.55, Math.min(1, 0.78 - overSpeed * 0.25));
+      } else {
+        throttle = 1.0;
+      }
+
+      const drs = Math.abs(diffAim) < 0.11 && maxCurvAhead < 0.009 && this.speed > this.aiDrsMin && brake === 0;
+      return { steer: this.aiSteerSmooth, throttle, brake, drs };
+    }
+
+    update(dt, playerCtrl, allRacers, totalLaps, raceStarted) {
+      if (!raceStarted) {
+        this.rpm = 6500 + (this.isPlayer ? playerCtrl.throttle * 7500 : 2800);
+        this.syncMesh(dt);
+        return;
+      }
+
+      const ctrl = this.isPlayer ? playerCtrl : this.computeAIInput(allRacers, dt);
+      const steer = ctrl.steer;
+      const throttle = ctrl.throttle;
+      const brake = ctrl.brake;
+
+      // Status DRS
+      this.drsActive = !!(ctrl.drs && throttle > 0.5 && brake < 0.1 && this.speed > 38);
+
+      // Semak kesan Slipstream (drafting) bila mengekor kereta lain — aktif untuk Pemain & AI!
+      let inSlipstream = false;
+      if (this.speed > 36 && allRacers.length > 1) {
+        const fxCheck = Math.sin(this.heading), fzCheck = Math.cos(this.heading);
+        const rxCheck = -fzCheck, rzCheck = fxCheck;
+        for (const other of allRacers) {
+          if (other === this) continue;
+          const dx = other.pos.x - this.pos.x;
+          const dz = other.pos.z - this.pos.z;
+          const d2 = dx * dx + dz * dz;
+          if (d2 > 20 && d2 < 1024) { // 4.5m -> 32m
+            const fDot = dx * fxCheck + dz * fzCheck;
+            const lDot = Math.abs(dx * rxCheck + dz * rzCheck);
+            if (fDot > 4.5 && fDot < 32 && lDot < 2.2) {
+              inSlipstream = true;
+              break;
+            }
+          }
+        }
+      }
+
+      // Semak jarak daripada pusat litar (untuk kesan off-track & dinding)
+      const closest = this.circuit.findClosestSample(this.pos, this.sampleIdx);
+      const prevIdx = this.sampleIdx;
+      this.sampleIdx = closest.idx;
+
+      const rel = this.pos.clone().sub(closest.pos);
+      const latDist = rel.dot(closest.right);
+      const halfW = this.circuit.trackWidth * 0.5;
+      const maxWall = halfW + 1.65 + 7.2;
+      const offTrack = Math.abs(latDist) > halfW + 1.4;
+
+      // Fizik Arked F1: pecutan laju, slipstream realistik, brek padu & pusingan stabil
+      const baseTop = (this.drsActive ? 94.5 : 88.5) + (inSlipstream ? 3.2 : 0);
+      const maxTopSpeed = baseTop * (this.isPlayer ? 1.0 : this.aiPace);
+      const accelForce = (34.0 - (this.speed / maxTopSpeed) * 19.5) * (this.isPlayer ? 1.0 : this.aiAccel);
+      const brakeForce = 44.0;
+      const dragForce = Math.max(1.2, 3.2 - (inSlipstream ? 1.8 : 0)) + this.speed * this.speed * 0.0014 + (offTrack ? 12.5 : 0);
+
+      let aLong = throttle * accelForce - brake * brakeForce - dragForce;
+      if (this.speed > maxTopSpeed && aLong > 0) aLong = -4.0;
+      this.speed = Math.max(0, this.speed + aLong * dt);
+
+      // Kadar pusingan stereng arked (dikongsi formula tepat dgn maxCarYawRate)
+      const gripMul = offTrack ? 0.68 : 1.0;
+      const yawRate = steer * maxCarYawRate(this.speed) * gripMul;
+      this.heading = normalizeAngle(this.heading - yawRate * dt);
+
+      // Gerakkan kereta
+      const fx = Math.sin(this.heading), fz = Math.cos(this.heading);
+      this.pos.x += fx * this.speed * dt;
+      this.pos.z += fz * this.speed * dt;
+
+      // Ikut ketinggian (elevation) litar dengan licin
+      const newClosest = this.circuit.findClosestSample(this.pos, this.sampleIdx);
+      this.pos.y += (newClosest.pos.y - this.pos.y) * Math.min(1, dt * 16);
+
+      // Langgaran dinding yang selamat (meluncur tanpa tersekat)
+      const relAfter = this.pos.clone().sub(newClosest.pos);
+      const latAfter = relAfter.dot(newClosest.right);
+      if (Math.abs(latAfter) > maxWall) {
+        const clamped = Math.sign(latAfter) * maxWall;
+        this.pos.copy(newClosest.pos).addScaledVector(newClosest.right, clamped);
+        this.speed *= 0.86;
+        const trackYaw = Math.atan2(newClosest.tan.x, newClosest.tan.z);
+        this.heading = normalizeAngle(this.heading + normalizeAngle(trackYaw - this.heading) * 0.45);
+      }
+
+      // Pelindung anti-tersangkut / menghala songsang untuk AI
+      const n = this.circuit.samples.length;
+      if (!this.isPlayer) {
+        const trackYawNow = Math.atan2(newClosest.tan.x, newClosest.tan.z);
+        const wrongWay = Math.abs(normalizeAngle(trackYawNow - this.heading)) > 1.75;
+        if ((this.speed < 4.5 && this.aiRaceElapsed > 2.0) || wrongWay) {
+          this.stuckTimer += dt;
+          if (this.stuckTimer > 1.6) {
+            const rec = this.circuit.samples[(this.sampleIdx + 1) % n];
+            this.pos.copy(rec.pos).addScaledVector(rec.right, rec.lineOffset * 0.5);
+            this.heading = Math.atan2(rec.tan.x, rec.tan.z);
+            this.speed = 22;
+            this.aiCurrentLat = rec.lineOffset * 0.5;
+            this.stuckTimer = 0;
+          }
+        } else {
+          this.stuckTimer = 0;
+        }
+      }
+
+      // Langgaran lembut sesama kereta
+      for (const other of allRacers) {
+        if (other === this) continue;
+        const dx = this.pos.x - other.pos.x;
+        const dz = this.pos.z - other.pos.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < 7.2 && d2 > 0.001) {
+          const d = Math.sqrt(d2);
+          const push = (2.68 - d) * 0.42;
+          this.pos.x += (dx / d) * push;
+          this.pos.z += (dz / d) * push;
+        }
+      }
+
+      // Gearbox 7-Kelajuan & RPM V8 (18,000 RPM)
+      const speedKmh = this.speed * 3.6;
+      const gearTops = [0, 95, 145, 195, 240, 280, 315, 355];
+      if (!this.isPlayer || raceConfig.gearbox === 'auto') {
+        let g = 1;
+        for (let i = 1; i <= 7; i++) {
+          if (speedKmh > gearTops[i - 1] * 0.92) g = i;
+        }
+        this.gear = g;
+      }
+      const gLow = gearTops[this.gear - 1] * 0.62;
+      const gHigh = gearTops[this.gear];
+      const gearFrac = Math.max(0, Math.min(1.04, (speedKmh - gLow) / Math.max(25, gHigh - gLow)));
+      const targetRpm = 4500 + gearFrac * 13500;
+      this.rpm += (targetRpm - this.rpm) * Math.min(1, dt * 14);
+
+      // Animasi badan suspensi (dive semasa brek, roll semasa membelok)
+      const targetPitch = (brake * 0.045) - (throttle * 0.02);
+      const targetRoll = -steer * Math.min(1, this.speed / 45) * 0.055;
+      this.pitch += (targetPitch - this.pitch) * Math.min(1, dt * 10);
+      this.roll += (targetRoll - this.roll) * Math.min(1, dt * 10);
+      this.steerVis += (steer - this.steerVis) * Math.min(1, dt * 14);
+
+      // Kiraan Lap & Kemajuan Perlumbaan (tepat sejak belakang garisan mula)
+      this.lapTime += dt;
+      if (this.sampleIdx > n * 0.42 && this.sampleIdx < n * 0.68) this.passedHalf = true;
+      if (this.passedHalf && prevIdx > n * 0.82 && this.sampleIdx < n * 0.18) {
+        if (this.lapTime > 12) {
+          if (this.bestLap === null || this.lapTime < this.bestLap) this.bestLap = this.lapTime;
+          if (this.isPlayer) {
+            const isRecord = saveBestLap(this.circuit.def.id, this.lapTime);
+            showToast(isRecord ? `🏆 REKOD BARU! ${formatTime(this.lapTime)}` : `Lap ${this.lap}: ${formatTime(this.lapTime)}`);
+          }
+        }
+        this.lap++;
+        this.lapTime = 0;
+        this.passedHalf = false;
+        if (this.lap > totalLaps && !this.finished) {
+          this.finished = true;
+          this.finishTime = raceTime;
+          if (this.isPlayer) onPlayerFinish();
+        }
+      }
+      const lapFrac = (!this.passedHalf && this.sampleIdx > n * 0.82)
+        ? -((n - this.sampleIdx) / n)
+        : (this.sampleIdx / n);
+      this.progress = (this.lap - 1) + lapFrac;
+      this.syncMesh(dt);
+    }
+
+    syncMesh(dt) {
+      this.mesh.position.copy(this.pos);
+      this.mesh.rotation.set(0, this.heading, 0);
+      const ud = this.mesh.userData;
+      if (ud) {
+        ud.bodyGroup.rotation.x = this.pitch;
+        ud.bodyGroup.rotation.z = this.roll;
+        ud.frontPivots.forEach(p => { p.rotation.y = -this.steerVis * 0.42; });
+        ud.wheelMeshes.forEach(w => { w.rotation.x += (this.speed / 0.34) * dt; });
+        if (ud.steerWheel) ud.steerWheel.rotation.z = -this.steerVis * 1.1;
+        if (ud.rwFlap) ud.rwFlap.rotation.x = this.drsActive ? 0.03 : 0.34;
+      }
+    }
+  }
+
+  /* =========================================================================
+     7. KEADAAN PERMAINAN, THREE.JS & KAWALAN CUSTOM PXN VD4
+  ========================================================================= */
+  let scene, camera, renderer;
+  let garageGroup = null;
+  let garageCar = null;
+  let garageYaw = 0.65;
+  let garageDragging = false;
+  let garageLastX = 0;
+
+  let activeCircuit = null;
+  let racers = [];
+  let playerRacer = null;
+  let gameState = 'menu'; // 'menu' | 'lights' | 'racing' | 'finished'
+  let raceTime = 0;
+  let totalLaps = 3;
+  let showRacingLine = true;
+  let forceShowTouch = true;
+  let camModeIdx = 0;
+  const CAM_MODES = ['T-CAM', 'COCKPIT', 'CHASE', 'NOSE'];
+
+  const raceConfig = {
+    teamIdx: 0,
+    driverIdx: 0,
+    circuitIdx: 0,
+    mode: 'race',
+    ai: 'medium',
+    laps: 3,
+    gearbox: 'auto'
+  };
+
+  const audio = new F1AudioEngine();
+  const keys = {};
+  const touchInput = { left: false, right: false, gas: false, brake: false, drs: false };
+  let smoothSteerKey = 0;
+
+  /* ---------------- CUSTOM CONTROL & PXN VD4 WHEEL MAPPING ---------------- */
+  function createDefaultControlMap() {
+    return {
+      steering: { type: 'axis', deviceIndex: -1, deviceId: '', index: 0, center: 0, invert: false, sensitivity: 1.0, deadzone: 0.02 },
+      gas:      { type: 'btn',  deviceIndex: -1, deviceId: '', index: 7, rest: 0, active: 1, invert: false },
+      brake:    { type: 'btn',  deviceIndex: -1, deviceId: '', index: 6, rest: 0, active: 1, invert: false },
+      buttons:  { gearUp: null, gearDown: null, drs: null, cam: null, reset: null }
+    };
+  }
+
+  let controlMap = createDefaultControlMap();
+  let mappingListen = null;
+  let prevGpBtnState = {};
+  let wheelModalOpen = false;
+  let lastDeviceSig = '';
+
+  function loadControlMap() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.wheelMap);
+      if (!raw) return;
+      const p = JSON.parse(raw);
+      if (p && p.steering) {
+        const def = createDefaultControlMap();
+        controlMap = Object.assign(def, p);
+        controlMap.steering = Object.assign(createDefaultControlMap().steering, p.steering);
+        controlMap.gas = Object.assign(createDefaultControlMap().gas, p.gas);
+        controlMap.brake = Object.assign(createDefaultControlMap().brake, p.brake);
+        controlMap.buttons = Object.assign(createDefaultControlMap().buttons, p.buttons || {});
+      }
+    } catch {}
+  }
+
+  function saveControlMap() {
+    try { localStorage.setItem(STORAGE_KEYS.wheelMap, JSON.stringify(controlMap)); } catch {}
+  }
+
+  function safeGetGamepads() {
+    try {
+      if (!navigator.getGamepads) return [];
+      const raw = navigator.getGamepads();
+      const arr = [];
+      for (let i = 0; i < raw.length; i++) if (raw[i] && raw[i].connected !== false) arr.push(raw[i]);
+      return arr;
+    } catch { return []; }
+  }
+
+  function shortDeviceName(id, idx) {
+    if (!id) return idx >= 0 ? `USB #${idx}` : 'Auto USB';
+    const clean = id.replace(/\(.*?\)/g, '').trim() || id;
+    const short = clean.length > 20 ? clean.slice(0, 20) + '…' : clean;
+    return `#${idx >= 0 ? idx : 0} ${short}`;
+  }
+
+  // Cari peranti USB tepat untuk setiap mapping secara bebas (Wheel != Pedal USB!)
+  function resolveGamepadForBinding(cfg, pads) {
+    if (!pads || !pads.length || !cfg) return null;
+    if (cfg.deviceId) {
+      const exact = pads.find(p => p.id === cfg.deviceId && p.index === cfg.deviceIndex);
+      if (exact) return exact;
+      const byId = pads.find(p => p.id === cfg.deviceId);
+      if (byId) return byId;
+      return null;
+    }
+    if (typeof cfg.deviceIndex === 'number' && cfg.deviceIndex >= 0) {
+      return pads.find(p => p.index === cfg.deviceIndex) || null;
+    }
+    const wheel = pads.find(p => /pxn|vd4|wheel|direct|logitech|thrustmaster|fanatec|moza/i.test(p.id || ''));
+    return wheel || pads[0];
+  }
+
+  function readMappedSteering(pads) {
+    const cfg = controlMap.steering;
+    if (!cfg) return { active: false, value: 0 };
+    const pad = resolveGamepadForBinding(cfg, pads);
+    if (!pad || cfg.type !== 'axis' || cfg.index < 0 || cfg.index >= pad.axes.length) {
+      return { active: false, value: 0 };
+    }
+    let val = pad.axes[cfg.index] - (cfg.center || 0);
+    if (cfg.invert) val = -val;
+    const dz = cfg.deadzone || 0;
+    if (Math.abs(val) <= dz) return { active: true, value: 0 };
+    const sign = Math.sign(val);
+    const mag = (Math.abs(val) - dz) / Math.max(0.05, 1 - dz);
+    return { active: true, value: Math.max(-1, Math.min(1, sign * mag * (cfg.sensitivity || 1))) };
+  }
+
+  function readMappedPedal(pads, cfg) {
+    if (!cfg) return 0;
+    if (cfg.type === 'key') {
+      return keys[cfg.code] ? 1 : 0;
+    }
+    const pad = resolveGamepadForBinding(cfg, pads);
+    if (!pad) return 0;
+    let t = 0;
+    if (cfg.type === 'axis') {
+      if (cfg.index < 0 || cfg.index >= pad.axes.length) return 0;
+      const raw = pad.axes[cfg.index];
+      const rest = typeof cfg.rest === 'number' ? cfg.rest : 1;
+      const active = typeof cfg.active === 'number' ? cfg.active : -1;
+      const denom = active - rest;
+      t = Math.abs(denom) > 0.05 ? (raw - rest) / denom : 0;
+    } else if (cfg.type === 'btn') {
+      if (cfg.index < 0 || cfg.index >= pad.buttons.length) return 0;
+      t = pad.buttons[cfg.index].value;
+    }
+    t = Math.max(0, Math.min(1, t));
+    if (cfg.invert) t = 1 - t;
+    return t < 0.025 ? 0 : t;
+  }
+
+  function formatBindingLabel(cfg, isSteer) {
+    if (!cfg) return 'Belum ditetapkan';
+    if (cfg.type === 'key') return `Keyboard: ${cfg.code}`;
+    const devTag = cfg.deviceId || cfg.deviceIndex >= 0 ? `[${shortDeviceName(cfg.deviceId, cfg.deviceIndex)}] ` : '';
+    if (cfg.type === 'axis') {
+      const dir = isSteer ? '' : ` (${cfg.rest >= 0.3 ? '+1→-1' : (cfg.rest <= -0.3 ? '-1→+1' : (cfg.active > 0 ? '0→+1' : '0→-1'))})`;
+      return `${devTag}Axis ${cfg.index}${dir}${cfg.invert ? ' [INV]' : ''}`;
+    }
+    if (cfg.type === 'btn' || cfg.type === 'gp_btn') {
+      return `${devTag}Button ${cfg.index}${cfg.invert ? ' [INV]' : ''}`;
+    }
+    return 'Belum ditetapkan';
+  }
+
+  function refreshWheelDeviceChips() {
+    const wrap = document.getElementById('wheel-device-chips');
+    const st = document.getElementById('wheel-status-text');
+    if (!wrap) return;
+    const pads = safeGetGamepads();
+    wrap.innerHTML = '';
+    if (!pads.length) {
+      wrap.innerHTML = '<span class="device-chip empty">Tiada Peranti USB Dikesan (Keyboard sentiasa aktif)</span>';
+      st.innerHTML = '<b>Tip Multi-USB:</b> Pusing stereng PXN VD4 dan tekan pedal USB berasingan sekali supaya pelayar mengesan kedua-dua peranti USB.';
+      return;
+    }
+    pads.forEach(p => {
+      const chip = document.createElement('span');
+      chip.className = 'device-chip';
+      chip.textContent = `${shortDeviceName(p.id, p.index)} (${p.axes.length}Ax / ${p.buttons.length}Bt)`;
+      chip.title = p.id;
+      wrap.appendChild(chip);
+    });
+    st.innerHTML = `<b>${pads.length} Peranti USB Aktif Serentak + Keyboard!</b> Anda boleh map Stereng dari satu peranti dan Pedal Gas/Brek dari peranti USB lain.`;
+  }
+
+  function syncWheelModalLabels() {
+    document.getElementById('map-steer-label').textContent = formatBindingLabel(controlMap.steering, true);
+    document.getElementById('map-gas-label').textContent = formatBindingLabel(controlMap.gas, false);
+    document.getElementById('map-brake-label').textContent = formatBindingLabel(controlMap.brake, false);
+
+    document.getElementById('chk-inv-steer').checked = !!controlMap.steering.invert;
+    document.getElementById('chk-inv-gas').checked = !!controlMap.gas.invert;
+    document.getElementById('chk-inv-brake').checked = !!controlMap.brake.invert;
+
+    const sens = Math.round((controlMap.steering.sensitivity || 1) * 100);
+    const dead = Math.round((controlMap.steering.deadzone || 0.02) * 100);
+    document.getElementById('wheel-sens-slider').value = sens;
+    document.getElementById('wheel-sens-val').textContent = (sens / 100).toFixed(2) + 'x';
+    document.getElementById('wheel-dead-slider').value = dead;
+    document.getElementById('wheel-dead-val').textContent = dead + '%';
+
+    ['gearUp', 'gearDown', 'drs', 'cam', 'reset'].forEach(k => {
+      const el = document.getElementById('map-' + k + '-label');
+      if (el) el.textContent = formatBindingLabel(controlMap.buttons[k], false);
+    });
+  }
+
+  function startMappingListen(target) {
+    const pads = safeGetGamepads();
+    const baselines = {};
+    pads.forEach(p => {
+      baselines[p.index] = {
+        axes: Array.from(p.axes),
+        btns: p.buttons.map(b => b.value)
+      };
+    });
+    mappingListen = { target, baselines };
+    const msg = {
+      steering: 'Pusing Stereng (mana-mana USB Wheel) ke kiri atau kanan sekarang...',
+      gas: 'Tekan penuh Pedal GAS (mana-mana peranti USB) atau tekan kekunci keyboard...',
+      brake: 'Tekan penuh Pedal BREK (mana-mana peranti USB) atau tekan kekunci keyboard...',
+      gearUp: 'Tekan Paddle Naik Gear (+) pada mana-mana USB atau keyboard...',
+      gearDown: 'Tekan Paddle Turun Gear (−) pada mana-mana USB atau keyboard...',
+      drs: 'Tekan butang DRS pada mana-mana USB atau keyboard...',
+      cam: 'Tekan butang Tukar Kamera pada mana-mana USB atau keyboard...',
+      reset: 'Tekan butang Reset pada mana-mana USB atau keyboard...'
+    };
+    document.getElementById('wheel-listen-text').textContent = msg[target] || 'Menunggu input...';
+    document.getElementById('wheel-listen-banner').style.display = 'flex';
+  }
+
+  function stopMappingListen() {
+    mappingListen = null;
+    const b = document.getElementById('wheel-listen-banner');
+    if (b) b.style.display = 'none';
+  }
+
+  function updateWheelMapperUI() {
+    if (!wheelModalOpen) return;
+    const pads = safeGetGamepads();
+    const sig = pads.map(p => `${p.index}:${p.id}:${p.axes.length}:${p.buttons.length}`).join('|');
+    if (sig !== lastDeviceSig) {
+      lastDeviceSig = sig;
+      refreshWheelDeviceChips();
+    }
+
+    if (mappingListen && pads.length) {
+      const t = mappingListen.target;
+      let bestAxisMove = null;
+      let bestBtnMove = null;
+
+      for (const pad of pads) {
+        if (!mappingListen.baselines[pad.index]) {
+          mappingListen.baselines[pad.index] = {
+            axes: Array.from(pad.axes),
+            btns: pad.buttons.map(b => b.value)
+          };
+          continue;
+        }
+        const base = mappingListen.baselines[pad.index];
+
+        if (t === 'steering' || t === 'gas' || t === 'brake') {
+          for (let i = 0; i < pad.axes.length; i++) {
+            const bVal = base.axes[i] ?? 0;
+            const d = Math.abs(pad.axes[i] - bVal);
+            if (d > 0.25 && (!bestAxisMove || d > bestAxisMove.delta)) {
+              bestAxisMove = { pad, axisIdx: i, baseVal: bVal, curVal: pad.axes[i], delta: d };
+            }
+          }
+          if (t === 'gas' || t === 'brake') {
+            for (let b = 0; b < pad.buttons.length; b++) {
+              const bVal = base.btns[b] ?? 0;
+              const d = pad.buttons[b].value - bVal;
+              if (d > 0.35 && (!bestBtnMove || d > bestBtnMove.delta)) {
+                bestBtnMove = { pad, btnIdx: b, delta: d };
+              }
+            }
+          }
+        } else {
+          for (let b = 0; b < pad.buttons.length; b++) {
+            const bVal = base.btns[b] ?? 0;
+            if (pad.buttons[b].pressed && bVal < 0.5) {
+              bestBtnMove = { pad, btnIdx: b, delta: 1 };
+              break;
+            }
+          }
+        }
+      }
+
+      if (bestAxisMove && (t === 'steering' || t === 'gas' || t === 'brake')) {
+        const { pad, axisIdx, baseVal, curVal } = bestAxisMove;
+        if (t === 'steering') {
+          controlMap.steering.type = 'axis';
+          controlMap.steering.deviceIndex = pad.index;
+          controlMap.steering.deviceId = pad.id;
+          controlMap.steering.index = axisIdx;
+          controlMap.steering.center = Math.abs(baseVal) < 0.25 ? baseVal : 0;
+          showToast(`Stereng → [${shortDeviceName(pad.id, pad.index)}] Axis ${axisIdx}`);
+        } else {
+          const restV = baseVal > 0.65 ? 1 : (baseVal < -0.65 ? -1 : (Math.abs(baseVal) <= 0.25 ? 0 : baseVal));
+          const actV = curVal < restV ? -1 : 1;
+          controlMap[t] = {
+            type: 'axis',
+            deviceIndex: pad.index,
+            deviceId: pad.id,
+            index: axisIdx,
+            rest: restV,
+            active: actV,
+            invert: false
+          };
+          showToast(`${t === 'gas' ? 'Gas' : 'Brek'} → [${shortDeviceName(pad.id, pad.index)}] Axis ${axisIdx}`);
+        }
+        saveControlMap(); syncWheelModalLabels(); stopMappingListen();
+      } else if (bestBtnMove) {
+        const { pad, btnIdx } = bestBtnMove;
+        if (t === 'gas' || t === 'brake') {
+          controlMap[t] = {
+            type: 'btn',
+            deviceIndex: pad.index,
+            deviceId: pad.id,
+            index: btnIdx,
+            rest: 0,
+            active: 1,
+            invert: false
+          };
+          showToast(`${t === 'gas' ? 'Gas' : 'Brek'} → [${shortDeviceName(pad.id, pad.index)}] Button ${btnIdx}`);
+        } else {
+          controlMap.buttons[t] = {
+            type: 'gp_btn',
+            deviceIndex: pad.index,
+            deviceId: pad.id,
+            index: btnIdx
+          };
+          showToast(`Butang ${t} → [${shortDeviceName(pad.id, pad.index)}] Button ${btnIdx}`);
+        }
+        saveControlMap(); syncWheelModalLabels(); stopMappingListen();
+      }
+    }
+
+    const steerRes = readMappedSteering(pads);
+    const gasV = Math.max(
+      readMappedPedal(pads, controlMap.gas),
+      (keys['KeyW'] || keys['ArrowUp']) ? 1 : 0
+    );
+    const brakeV = Math.max(
+      readMappedPedal(pads, controlMap.brake),
+      (keys['KeyS'] || keys['ArrowDown']) ? 1 : 0
+    );
+
+    document.getElementById('prev-steer-val').textContent = Math.round(steerRes.value * 100) + '%';
+    document.getElementById('prev-steer-dot').style.left = (50 + steerRes.value * 46) + '%';
+    document.getElementById('prev-gas-val').textContent = Math.round(gasV * 100) + '%';
+    document.getElementById('prev-gas-bar').style.width = (gasV * 100) + '%';
+    document.getElementById('prev-brake-val').textContent = Math.round(brakeV * 100) + '%';
+    document.getElementById('prev-brake-bar').style.width = (brakeV * 100) + '%';
+
+    const listEl = document.getElementById('raw-axes-list');
+    if (!pads.length) {
+      if (listEl.dataset.sig !== 'EMPTY') {
+        listEl.dataset.sig = 'EMPTY';
+        listEl.innerHTML = '<div style="font-size:11px;color:#64748b;">Tiada peranti USB aktif. Pusing stereng PXN VD4 atau tekan pedal USB sekali untuk memaparkan semua paksi.</div>';
+      }
+      return;
+    }
+
+    if (listEl.dataset.sig !== sig) {
+      listEl.dataset.sig = sig;
+      listEl.innerHTML = '';
+      pads.forEach(pad => {
+        const hdr = document.createElement('div');
+        hdr.className = 'raw-device-header';
+        hdr.textContent = `[#${pad.index}] ${pad.id} (${pad.axes.length} paksi, ${pad.buttons.length} butang)`;
+        listEl.appendChild(hdr);
+
+        for (let i = 0; i < pad.axes.length; i++) {
+          const row = document.createElement('div');
+          row.className = 'raw-axis-row';
+          row.innerHTML = `
+            <span style="width:46px;font-family:Orbitron;color:#94a3b8;">AX ${i}</span>
+            <span id="raw-ax-val-${pad.index}-${i}" style="width:44px;font-family:Orbitron;color:#fff;">0.00</span>
+            <div class="raw-axis-bar"><div class="raw-axis-fill" id="raw-ax-bar-${pad.index}-${i}"></div></div>
+            <button class="mini-assign-btn" data-pad="${pad.index}" data-ax="${i}" data-role="steering">Stereng</button>
+            <button class="mini-assign-btn" data-pad="${pad.index}" data-ax="${i}" data-role="gas">Gas</button>
+            <button class="mini-assign-btn" data-pad="${pad.index}" data-ax="${i}" data-role="brake">Brek</button>
+          `;
+          listEl.appendChild(row);
+        }
+      });
+
+      listEl.querySelectorAll('.mini-assign-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const padIdx = parseInt(btn.dataset.pad, 10);
+          const axIdx = parseInt(btn.dataset.ax, 10);
+          const role = btn.dataset.role;
+          const pNow = safeGetGamepads().find(p => p.index === padIdx);
+          if (!pNow) return;
+          const curV = pNow.axes[axIdx] ?? 0;
+          if (role === 'steering') {
+            controlMap.steering.type = 'axis';
+            controlMap.steering.deviceIndex = pNow.index;
+            controlMap.steering.deviceId = pNow.id;
+            controlMap.steering.index = axIdx;
+            controlMap.steering.center = Math.abs(curV) < 0.25 ? curV : 0;
+          } else {
+            const restV = curV > 0.65 ? 1 : (curV < -0.65 ? -1 : 0);
+            const actV = restV > 0.3 ? -1 : 1;
+            controlMap[role] = {
+              type: 'axis',
+              deviceIndex: pNow.index,
+              deviceId: pNow.id,
+              index: axIdx,
+              rest: restV,
+              active: actV,
+              invert: false
+            };
+          }
+          saveControlMap(); syncWheelModalLabels();
+          showToast(`${role.toUpperCase()} → [${shortDeviceName(pNow.id, pNow.index)}] Axis ${axIdx}`);
+        });
+      });
+    }
+
+    pads.forEach(pad => {
+      for (let i = 0; i < pad.axes.length; i++) {
+        const v = pad.axes[i];
+        const vEl = document.getElementById(`raw-ax-val-${pad.index}-${i}`);
+        const bEl = document.getElementById(`raw-ax-bar-${pad.index}-${i}`);
+        if (vEl) vEl.textContent = (v >= 0 ? '+' : '') + v.toFixed(2);
+        if (bEl) bEl.style.width = ((v + 1) * 50) + '%';
+      }
+    });
+  }
+
+  function pollMappedWheelActions() {
+    if (wheelModalOpen || gameState !== 'racing' || !playerRacer) return;
+    const pads = safeGetGamepads();
+    if (!pads.length) return;
+    const checkRising = k => {
+      const cfg = controlMap.buttons[k];
+      if (!cfg || cfg.type !== 'gp_btn') return false;
+      const pad = resolveGamepadForBinding(cfg, pads);
+      if (!pad || cfg.index < 0 || cfg.index >= pad.buttons.length) return false;
+      const pressed = !!pad.buttons[cfg.index].pressed;
+      const was = !!prevGpBtnState[k];
+      prevGpBtnState[k] = pressed;
+      return pressed && !was;
+    };
+    if (checkRising('gearUp')) {
+      raceConfig.gearbox = 'manual';
+      document.getElementById('sel-gearbox').value = 'manual';
+      document.getElementById('hud-gearbox-mode').textContent = 'MANUAL';
+      playerRacer.gear = Math.min(7, playerRacer.gear + 1);
+    }
+    if (checkRising('gearDown')) {
+      raceConfig.gearbox = 'manual';
+      document.getElementById('sel-gearbox').value = 'manual';
+      document.getElementById('hud-gearbox-mode').textContent = 'MANUAL';
+      playerRacer.gear = Math.max(1, playerRacer.gear - 1);
+    }
+    if (checkRising('cam')) document.getElementById('btn-cam').click();
+    if (checkRising('reset')) { playerRacer.resetToTrack(); showToast('Kereta dikembalikan ke litar'); }
+  }
+
+  function readPlayerControls(dt) {
+    const pads = safeGetGamepads();
+
+    let keySteerRaw = 0;
+    let throttle = 0;
+    let brake = 0;
+    let drs = touchInput.drs || !!keys['Space'];
+
+    if (keys['KeyA'] || keys['ArrowLeft'] || touchInput.left) keySteerRaw -= 1;
+    if (keys['KeyD'] || keys['ArrowRight'] || touchInput.right) keySteerRaw += 1;
+    if (keys['KeyW'] || keys['ArrowUp'] || touchInput.gas) throttle = 1;
+    if (keys['KeyS'] || keys['ArrowDown'] || touchInput.brake) brake = 1;
+
+    const drsBind = controlMap.buttons.drs;
+    if (drsBind && drsBind.type === 'key' && keys[drsBind.code]) drs = true;
+
+    const steerRes = readMappedSteering(pads);
+    const mappedGas = readMappedPedal(pads, controlMap.gas);
+    const mappedBrake = readMappedPedal(pads, controlMap.brake);
+
+    throttle = Math.max(throttle, mappedGas);
+    brake = Math.max(brake, mappedBrake);
+
+    if (drsBind && drsBind.type === 'gp_btn') {
+      const drsPad = resolveGamepadForBinding(drsBind, pads);
+      if (drsPad && drsPad.buttons[drsBind.index] && drsPad.buttons[drsBind.index].pressed) drs = true;
+    }
+
+    const rate = keySteerRaw !== 0 ? 7.2 : 9.8;
+    smoothSteerKey += (keySteerRaw - smoothSteerKey) * Math.min(1, dt * rate);
+
+    let finalSteer = smoothSteerKey;
+    if (keySteerRaw === 0 && steerRes.active) {
+      if (Math.abs(steerRes.value) > 0.001 || Math.abs(smoothSteerKey) < 0.02) {
+        finalSteer = steerRes.value;
+        smoothSteerKey = steerRes.value;
+      }
+    }
+
+    return {
+      steer: Math.max(-1, Math.min(1, finalSteer)),
+      throttle: Math.max(0, Math.min(1, throttle)),
+      brake: Math.max(0, Math.min(1, brake)),
+      drs
+    };
+  }
+
+  /* =========================================================================
+     8. GARAJ 3D, MULAKAN PERLUMBAAN, KAMERA & HUD
+  ========================================================================= */
+  function clearScene() {
+    while (scene.children.length > 0) scene.remove(scene.children[0]);
+  }
+
+  function setupLighting(isGarage, circuitDef) {
+    if (isGarage) {
+      scene.background = new THREE.Color(0x070b14);
+      scene.fog = new THREE.Fog(0x070b14, 14, 42);
+      const amb = new THREE.HemisphereLight(0xcbd5e1, 0x0f172a, 0.9);
+      scene.add(amb);
+      const spot = new THREE.DirectionalLight(0xffffff, 1.35);
+      spot.position.set(6, 10, 7);
+      scene.add(spot);
+      const rim = new THREE.DirectionalLight(0x38bdf8, 0.65);
+      rim.position.set(-7, 5, -6);
+      scene.add(rim);
+    } else {
+      scene.background = new THREE.Color(circuitDef.skyColor);
+      scene.fog = new THREE.Fog(circuitDef.fogColor, 260, 1250);
+      const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x2d4a2b, 0.85);
+      scene.add(hemi);
+      const sun = new THREE.DirectionalLight(0xfffbeb, 1.35);
+      sun.position.set(180, 260, 120);
+      scene.add(sun);
+    }
+  }
+
+  function buildGarageScene() {
+    clearScene();
+    setupLighting(true, null);
+    garageGroup = new THREE.Group();
+    scene.add(garageGroup);
+
+    const floor = new THREE.Mesh(
+      new THREE.CylinderGeometry(7.2, 7.2, 0.16, 48),
+      new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.45, roughness: 0.25 })
+    );
+    floor.position.y = -0.08;
+    garageGroup.add(floor);
+
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(4.2, 4.35, 48),
+      new THREE.MeshBasicMaterial({ color: 0xe10600, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.02;
+    garageGroup.add(ring);
+
+    refreshGarageCar();
+  }
+
+  function refreshGarageCar() {
+    if (!garageGroup) return;
+    if (garageCar) garageGroup.remove(garageCar);
+    const team = TEAMS_2010[raceConfig.teamIdx];
+    const driver = team.drivers[raceConfig.driverIdx] || team.drivers[0];
+    garageCar = createF1Car2010(team, driver);
+    garageGroup.add(garageCar);
+
+    document.getElementById('garage-team-name').textContent = team.name.toUpperCase();
+    document.getElementById('garage-driver-name').textContent = `#${driver.num} ${driver.name}`;
+    const cDef = CIRCUITS[raceConfig.circuitIdx];
+    const best = loadBestLap(cDef.id);
+    document.getElementById('garage-best-lap').textContent = `${cDef.shortName} Terbaik: ${formatTime(best)}`;
+  }
+
+  let lightTimeouts = [];
+  function startRace() {
+    try {
+      audio.init();
+      lightTimeouts.forEach(t => clearTimeout(t));
+      lightTimeouts = [];
+
+      const cDef = CIRCUITS[raceConfig.circuitIdx];
+      totalLaps = raceConfig.laps;
+      raceTime = 0;
+
+      clearScene();
+      setupLighting(false, cDef);
+
+      activeCircuit = new CircuitData(cDef);
+      activeCircuit.racingLineMesh.visible = showRacingLine;
+      scene.add(activeCircuit.group);
+
+      racers = [];
+      const pTeam = TEAMS_2010[raceConfig.teamIdx];
+      const pDriver = pTeam.drivers[raceConfig.driverIdx] || pTeam.drivers[0];
+      const n = activeCircuit.samples.length;
+
+      if (raceConfig.mode === 'time') {
+        playerRacer = new F1Racer(pTeam, pDriver, true, activeCircuit, (n - 4) % n, 0, raceConfig.ai);
+        racers.push(playerRacer);
+        scene.add(playerRacer.mesh);
+      } else {
+        const pool = [];
+        TEAMS_2010.forEach(t => {
+          t.drivers.forEach(d => {
+            if (!(t.id === pTeam.id && d.num === pDriver.num)) pool.push({ team: t, driver: d });
+          });
+        });
+        const aiEntries = pool.slice(0, 9);
+        const grid = [];
+        for (let i = 0; i < 6; i++) grid.push({ ...aiEntries[i], isPlayer: false });
+        grid.push({ team: pTeam, driver: pDriver, isPlayer: true });
+        for (let i = 6; i < 9; i++) grid.push({ ...aiEntries[i], isPlayer: false });
+
+        grid.forEach((g, slot) => {
+          const backSteps = 2 + slot;
+          const idx = (n - backSteps) % n;
+          const lat = (slot % 2 === 0) ? -3.1 : 3.1;
+          const r = new F1Racer(g.team, g.driver, g.isPlayer, activeCircuit, idx, lat, raceConfig.ai);
+          racers.push(r);
+          scene.add(r.mesh);
+          if (g.isPlayer) playerRacer = r;
+        });
+      }
+
+      document.getElementById('menu-overlay').style.display = 'none';
+      document.getElementById('finish-modal').style.display = 'none';
+      document.getElementById('hud-overlay').style.display = 'block';
+      document.getElementById('touch-controls').style.display = forceShowTouch ? 'block' : 'none';
+      document.getElementById('hud-total').textContent = '/' + racers.length;
+      document.getElementById('hud-gearbox-mode').textContent = raceConfig.gearbox.toUpperCase();
+
+      gameState = 'lights';
+      const slBox = document.getElementById('start-lights');
+      slBox.style.display = 'flex';
+      for (let i = 1; i <= 5; i++) {
+        const el = document.getElementById('sl-' + i);
+        el.className = 's-light';
+        lightTimeouts.push(setTimeout(() => el.classList.add('on'), i * 520));
+      }
+      lightTimeouts.push(setTimeout(() => {
+        for (let i = 1; i <= 5; i++) {
+          const el = document.getElementById('sl-' + i);
+          el.classList.remove('on');
+          el.classList.add('go');
+        }
+        gameState = 'racing';
+        showToast('🟢 GO! GO! GO!');
+        lightTimeouts.push(setTimeout(() => { slBox.style.display = 'none'; }, 750));
+      }, 3100));
+    } catch (err) {
+      showToast('Ralat memulakan perlumbaan: ' + err.message);
+      console.error(err);
+    }
+  }
+
+  function exitToMenu() {
+    lightTimeouts.forEach(t => clearTimeout(t));
+    lightTimeouts = [];
+    gameState = 'menu';
+    audio.silence();
+    document.getElementById('hud-overlay').style.display = 'none';
+    document.getElementById('finish-modal').style.display = 'none';
+    document.getElementById('tone-popover').style.display = 'none';
+    document.getElementById('menu-overlay').style.display = 'flex';
+    buildGarageScene();
+  }
+
+  function onPlayerFinish() {
+    gameState = 'finished';
+    audio.silence();
+    const sorted = [...racers].sort((a, b) => b.progress - a.progress);
+    const rank = sorted.indexOf(playerRacer) + 1;
+    document.getElementById('finish-summary').innerHTML = `
+      Kedudukan Akhir: <b style="color:#facc15;font-family:Orbitron;">P${rank} / ${racers.length}</b><br/>
+      Litar: <b>${activeCircuit.def.name}</b><br/>
+      Jumlah Masa: <b style="font-family:Orbitron;">${formatTime(raceTime)}</b><br/>
+      Pusingan Terbaik: <b style="color:#4ade80;font-family:Orbitron;">${formatTime(playerRacer.bestLap)}</b>
+    `;
+    document.getElementById('finish-modal').style.display = 'flex';
+  }
+
+  function updateCamera(dt) {
+    if (gameState === 'menu') {
+      if (!garageDragging) garageYaw += dt * 0.35;
+      const dist = 6.2;
+      camera.position.set(Math.sin(garageYaw) * dist + 0.9, 1.95, Math.cos(garageYaw) * dist);
+      camera.lookAt(0.35, 0.55, 0);
+      camera.fov += (46 - camera.fov) * Math.min(1, dt * 8);
+      camera.updateProjectionMatrix();
+      return;
+    }
+    if (!playerRacer) return;
+
+    const fx = Math.sin(playerRacer.heading), fz = Math.cos(playerRacer.heading);
+    const p = playerRacer.pos;
+    const mode = CAM_MODES[camModeIdx];
+    const speedRatio = Math.min(1, playerRacer.speed / 90);
+    let desiredPos, lookAtPos, targetFov = 64 + speedRatio * 13;
+
+    if (mode === 'T-CAM') {
+      desiredPos = new THREE.Vector3(p.x - fx * 0.42, p.y + 1.32, p.z - fz * 0.42);
+      lookAtPos  = new THREE.Vector3(p.x + fx * 22, p.y + 0.85, p.z + fz * 22);
+      camera.position.copy(desiredPos);
+      camera.lookAt(lookAtPos);
+    } else if (mode === 'COCKPIT') {
+      desiredPos = new THREE.Vector3(p.x + fx * 0.08, p.y + 0.84, p.z + fz * 0.08);
+      lookAtPos  = new THREE.Vector3(p.x + fx * 22, p.y + 0.72, p.z + fz * 22);
+      targetFov = 68 + speedRatio * 12;
+      camera.position.copy(desiredPos);
+      camera.lookAt(lookAtPos);
+    } else if (mode === 'NOSE') {
+      desiredPos = new THREE.Vector3(p.x + fx * 2.45, p.y + 0.46, p.z + fz * 2.45);
+      lookAtPos  = new THREE.Vector3(p.x + fx * 25, p.y + 0.42, p.z + fz * 25);
+      targetFov = 72 + speedRatio * 10;
+      camera.position.copy(desiredPos);
+      camera.lookAt(lookAtPos);
+    } else {
+      desiredPos = new THREE.Vector3(p.x - fx * 6.4, p.y + 2.35, p.z - fz * 6.4);
+      lookAtPos  = new THREE.Vector3(p.x + fx * 9, p.y + 0.85, p.z + fz * 9);
+      camera.position.lerp(desiredPos, Math.min(1, dt * 11));
+      camera.lookAt(lookAtPos);
+    }
+
+    camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 6);
+    camera.updateProjectionMatrix();
+  }
+
+  let hudFrame = 0;
+  function updateHUD() {
+    if (!playerRacer || !activeCircuit) return;
+    hudFrame++;
+
+    const kmh = Math.round(playerRacer.speed * 3.6);
+    document.getElementById('hud-speed').textContent = kmh;
+    document.getElementById('hud-gear').textContent = playerRacer.gear;
+    document.getElementById('hud-rpm').textContent = Math.round(playerRacer.rpm).toLocaleString() + ' RPM';
+
+    const ledFrac = Math.max(0, Math.min(1, (playerRacer.rpm - 5000) / 13000));
+    const lit = Math.round(ledFrac * 12);
+    const leds = document.getElementById('rpm-leds').children;
+    for (let i = 0; i < leds.length; i++) {
+      if (i < lit) {
+        leds[i].style.background = i < 5 ? '#22c55e' : (i < 9 ? '#ef4444' : '#38bdf8');
+      } else {
+        leds[i].style.background = 'rgba(255,255,255,0.12)';
+      }
+    }
+
+    const drsEl = document.getElementById('hud-drs');
+    drsEl.className = 'drs-pill' + (playerRacer.drsActive ? ' active' : (playerRacer.speed > 38 ? ' ready' : ''));
+
+    if (hudFrame % 4 === 0) {
+      const sorted = [...racers].sort((a, b) => b.progress - a.progress);
+      const pos = sorted.indexOf(playerRacer) + 1;
+      document.getElementById('hud-pos').textContent = 'P' + pos;
+      const curLap = Math.min(totalLaps, playerRacer.lap);
+      document.getElementById('hud-lap-circuit').textContent = `LAP ${curLap} / ${totalLaps} • ${activeCircuit.def.shortName}`;
+      document.getElementById('hud-times').textContent = `MASA ${formatTime(playerRacer.lapTime)} • TERBAIK ${formatTime(playerRacer.bestLap)}`;
+
+      const lb = document.getElementById('leaderboard-box');
+      let html = '';
+      sorted.slice(0, 7).forEach((r, idx) => {
+        html += `<div class="lb-row${r.isPlayer ? ' me' : ''}">
+          <span class="lb-left">
+            <span class="lb-bar" style="background:${hexToCss(r.team.primary)}"></span>
+            <span>${idx + 1}. ${r.driver.abbr}</span>
+          </span>
+          <span>L${Math.min(totalLaps, r.lap)}</span>
+        </div>`;
+      });
+      lb.innerHTML = html;
+
+      drawMinimap();
+    }
+  }
+
+  function drawMinimap() {
+    const c = document.getElementById('minimap-canvas');
+    if (!c || !activeCircuit) return;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+
+    const samples = activeCircuit.samples;
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (let i = 0; i < samples.length; i += 4) {
+      const p = samples[i].pos;
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.z < minZ) minZ = p.z;
+      if (p.z > maxZ) maxZ = p.z;
+    }
+    const pad = 14;
+    const scale = Math.min((c.width - pad * 2) / (maxX - minX), (c.height - pad * 2) / (maxZ - minZ));
+    const ox = (c.width - (maxX - minX) * scale) * 0.5;
+    const oz = (c.height - (maxZ - minZ) * scale) * 0.5;
+    const mx = x => ox + (x - minX) * scale;
+    const mz = z => oz + (z - minZ) * scale;
+
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.85)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    for (let i = 0; i < samples.length; i += 3) {
+      const p = samples[i].pos;
+      if (i === 0) ctx.moveTo(mx(p.x), mz(p.z));
+      else ctx.lineTo(mx(p.x), mz(p.z));
+    }
+    ctx.closePath();
+    ctx.stroke();
+
+    const sf = samples[0].pos;
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(mx(sf.x) - 3, mz(sf.z) - 3, 6, 6);
+
+    for (const r of racers) {
+      ctx.beginPath();
+      ctx.arc(mx(r.pos.x), mz(r.pos.z), r.isPlayer ? 4.8 : 3.0, 0, Math.PI * 2);
+      ctx.fillStyle = r.isPlayer ? '#facc15' : '#38bdf8';
+      ctx.fill();
+    }
+  }
+
+  /* =========================================================================
+     9. GELUNG ANIMASI UTAMA & IKATAN UI
+  ========================================================================= */
+  let lastTs = performance.now();
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+    lastTs = now;
+
+    if (gameState === 'lights' || gameState === 'racing') {
+      if (gameState === 'racing') raceTime += dt;
+      if (activeCircuit) activeCircuit.updateEnvironment(dt);
+      pollMappedWheelActions();
+      const ctrl = readPlayerControls(dt);
+      for (const r of racers) {
+        r.update(dt, ctrl, racers, totalLaps, gameState === 'racing');
+      }
+      if (playerRacer) {
+        audio.update(playerRacer.rpm, ctrl.throttle, playerRacer.gear, dt);
+      }
+      updateHUD();
+    }
+
+    updateWheelMapperUI();
+    updateCamera(dt);
+    if (renderer && scene && camera) renderer.render(scene, camera);
+  }
+
+  function syncToneUI() {
+    const pct = Math.round(audio.tone * 100);
+    document.getElementById('tone-slider').value = pct;
+    document.getElementById('tone-val-label').textContent = pct + '%';
+    document.getElementById('modal-tone-slider').value = pct;
+    document.getElementById('modal-tone-label').textContent = pct + '%';
+    document.querySelectorAll('.tone-preset-btn').forEach(b => {
+      b.classList.toggle('active', Math.abs(parseInt(b.dataset.tone, 10) - pct) <= 6);
+    });
+  }
+
+  function bindTouchHold(elId, prop) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    const on = e => { e.preventDefault(); touchInput[prop] = true; el.classList.add('pressed'); audio.init(); };
+    const off = e => { e.preventDefault(); touchInput[prop] = false; el.classList.remove('pressed'); };
+    el.addEventListener('pointerdown', on);
+    el.addEventListener('pointerup', off);
+    el.addEventListener('pointercancel', off);
+    el.addEventListener('pointerleave', off);
+  }
+
+  function initApp() {
+    if (typeof THREE === 'undefined') {
+      document.body.innerHTML = '<div style="padding:24px;color:#fff;font-family:sans-serif;">Gagal memuatkan Three.js. Sila pastikan sambungan internet aktif dan muat semula.</div>';
+      return;
+    }
+
+    const container = document.getElementById('canvas-container');
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.15, 2200);
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    container.appendChild(renderer.domElement);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    renderer.domElement.addEventListener('pointerdown', e => {
+      if (gameState !== 'menu') return;
+      garageDragging = true;
+      garageLastX = e.clientX;
+    });
+    window.addEventListener('pointermove', e => {
+      if (!garageDragging || gameState !== 'menu') return;
+      garageYaw -= (e.clientX - garageLastX) * 0.008;
+      garageLastX = e.clientX;
+    });
+    window.addEventListener('pointerup', () => { garageDragging = false; });
+
+    const selTeam = document.getElementById('sel-team');
+    const selDriver = document.getElementById('sel-driver');
+    const selCircuit = document.getElementById('sel-circuit');
+
+    TEAMS_2010.forEach((t, i) => {
+      const o = document.createElement('option');
+      o.value = i;
+      o.textContent = t.name;
+      selTeam.appendChild(o);
+    });
+
+    function populateDrivers() {
+      selDriver.innerHTML = '';
+      TEAMS_2010[raceConfig.teamIdx].drivers.forEach((d, idx) => {
+        const o = document.createElement('option');
+        o.value = idx;
+        o.textContent = `#${d.num} ${d.name}`;
+        selDriver.appendChild(o);
+      });
+      raceConfig.driverIdx = 0;
+    }
+    populateDrivers();
+
+    CIRCUITS.forEach((c, i) => {
+      const o = document.createElement('option');
+      o.value = i;
+      o.textContent = c.name;
+      selCircuit.appendChild(o);
+    });
+
+    selTeam.addEventListener('change', e => {
+      raceConfig.teamIdx = parseInt(e.target.value, 10);
+      populateDrivers();
+      refreshGarageCar();
+    });
+    selDriver.addEventListener('change', e => {
+      raceConfig.driverIdx = parseInt(e.target.value, 10);
+      refreshGarageCar();
+    });
+    selCircuit.addEventListener('change', e => {
+      raceConfig.circuitIdx = parseInt(e.target.value, 10);
+      refreshGarageCar();
+    });
+    document.getElementById('sel-mode').addEventListener('change', e => { raceConfig.mode = e.target.value; });
+    document.getElementById('sel-ai').addEventListener('change', e => { raceConfig.ai = e.target.value; });
+    document.getElementById('sel-laps').addEventListener('change', e => { raceConfig.laps = parseInt(e.target.value, 10); });
+    document.getElementById('sel-gearbox').addEventListener('change', e => { raceConfig.gearbox = e.target.value; });
+
+    const ledWrap = document.getElementById('rpm-leds');
+    for (let i = 0; i < 12; i++) {
+      const d = document.createElement('div');
+      d.className = 'rpm-led';
+      ledWrap.appendChild(d);
+    }
+
+    document.getElementById('btn-start-race').addEventListener('click', startRace);
+    document.getElementById('btn-exit').addEventListener('click', exitToMenu);
+    document.getElementById('btn-finish-menu').addEventListener('click', exitToMenu);
+    document.getElementById('btn-finish-retry').addEventListener('click', startRace);
+
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+      try {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+        else document.exitFullscreen();
+      } catch {}
+    });
+
+    document.getElementById('btn-line').addEventListener('click', () => {
+      showRacingLine = !showRacingLine;
+      if (activeCircuit && activeCircuit.racingLineMesh) activeCircuit.racingLineMesh.visible = showRacingLine;
+      document.getElementById('btn-line').classList.toggle('active', showRacingLine);
+    });
+
+    document.getElementById('btn-cam').addEventListener('click', () => {
+      camModeIdx = (camModeIdx + 1) % CAM_MODES.length;
+      document.getElementById('btn-cam').textContent = '🎥 ' + CAM_MODES[camModeIdx];
+    });
+
+    document.getElementById('btn-mute').addEventListener('click', () => {
+      audio.init();
+      audio.setMuted(!audio.muted);
+      document.getElementById('btn-mute').textContent = audio.muted ? '🔇' : '🔊';
+    });
+
+    syncToneUI();
+    document.getElementById('btn-tone').addEventListener('click', () => {
+      const pop = document.getElementById('tone-popover');
+      pop.style.display = pop.style.display === 'block' ? 'none' : 'block';
+    });
+    document.getElementById('btn-close-tone').addEventListener('click', () => {
+      document.getElementById('tone-popover').style.display = 'none';
+    });
+    const setTonePct = pct => {
+      audio.setTone(Math.max(0, Math.min(100, pct)) / 100);
+      syncToneUI();
+    };
+    document.getElementById('tone-slider').addEventListener('input', e => setTonePct(parseInt(e.target.value, 10)));
+    document.getElementById('modal-tone-slider').addEventListener('input', e => setTonePct(parseInt(e.target.value, 10)));
+    document.getElementById('btn-tone-minus').addEventListener('click', () => setTonePct(Math.round(audio.tone * 100) - 8));
+    document.getElementById('btn-tone-plus').addEventListener('click', () => setTonePct(Math.round(audio.tone * 100) + 8));
+    document.querySelectorAll('.tone-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => setTonePct(parseInt(btn.dataset.tone, 10)));
+    });
+
+    document.getElementById('btn-open-controls').addEventListener('click', () => {
+      document.getElementById('controls-modal').style.display = 'flex';
+    });
+    document.getElementById('btn-close-controls').addEventListener('click', () => {
+      forceShowTouch = document.getElementById('chk-force-touch').checked;
+      document.getElementById('touch-controls').style.display = forceShowTouch ? 'block' : 'none';
+      document.getElementById('controls-modal').style.display = 'none';
+    });
+
+    loadControlMap();
+    const openWheelModal = () => {
+      document.getElementById('controls-modal').style.display = 'none';
+      document.getElementById('tone-popover').style.display = 'none';
+      document.getElementById('wheel-modal').style.display = 'flex';
+      wheelModalOpen = true;
+      lastDeviceSig = '';
+      refreshWheelDeviceChips();
+      syncWheelModalLabels();
+    };
+    const closeWheelModal = () => {
+      stopMappingListen();
+      saveControlMap();
+      wheelModalOpen = false;
+      document.getElementById('wheel-modal').style.display = 'none';
+    };
+
+    document.getElementById('btn-open-wheel').addEventListener('click', openWheelModal);
+    document.getElementById('btn-hud-wheel').addEventListener('click', openWheelModal);
+    document.getElementById('btn-modal-open-wheel').addEventListener('click', openWheelModal);
+    document.getElementById('btn-close-wheel').addEventListener('click', closeWheelModal);
+    document.getElementById('btn-save-wheel').addEventListener('click', () => {
+      closeWheelModal();
+      showToast('Tetapan Custom Control disimpan!');
+    });
+    document.getElementById('btn-reset-wheel').addEventListener('click', () => {
+      stopMappingListen();
+      controlMap = createDefaultControlMap();
+      saveControlMap();
+      syncWheelModalLabels();
+      showToast('Mapping dikembalikan ke default');
+    });
+    document.getElementById('btn-rescan-wheel').addEventListener('click', () => {
+      lastDeviceSig = '';
+      refreshWheelDeviceChips();
+      showToast('Mengimbas semua peranti USB Wheel & Pedal...');
+    });
+    document.getElementById('btn-cancel-listen').addEventListener('click', stopMappingListen);
+
+    document.getElementById('btn-map-steer').addEventListener('click', () => startMappingListen('steering'));
+    document.getElementById('btn-map-gas').addEventListener('click', () => startMappingListen('gas'));
+    document.getElementById('btn-map-brake').addEventListener('click', () => startMappingListen('brake'));
+    document.getElementById('btn-center-steer').addEventListener('click', () => {
+      const pads = safeGetGamepads();
+      const pad = resolveGamepadForBinding(controlMap.steering, pads);
+      if (!pad || controlMap.steering.index >= pad.axes.length) {
+        showToast('Tiada stereng dikesan untuk set tengah');
+        return;
+      }
+      controlMap.steering.center = pad.axes[controlMap.steering.index];
+      saveControlMap();
+      showToast(`Posisi tengah stereng disimpan (${controlMap.steering.center.toFixed(3)})`);
+    });
+
+    document.getElementById('chk-inv-steer').addEventListener('change', e => { controlMap.steering.invert = e.target.checked; saveControlMap(); syncWheelModalLabels(); });
+    document.getElementById('chk-inv-gas').addEventListener('change', e => { controlMap.gas.invert = e.target.checked; saveControlMap(); syncWheelModalLabels(); });
+    document.getElementById('chk-inv-brake').addEventListener('change', e => { controlMap.brake.invert = e.target.checked; saveControlMap(); syncWheelModalLabels(); });
+
+    document.getElementById('wheel-sens-slider').addEventListener('input', e => {
+      const v = parseInt(e.target.value, 10) / 100;
+      controlMap.steering.sensitivity = v;
+      document.getElementById('wheel-sens-val').textContent = v.toFixed(2) + 'x';
+      saveControlMap();
+    });
+    document.getElementById('wheel-dead-slider').addEventListener('input', e => {
+      const v = parseInt(e.target.value, 10) / 100;
+      controlMap.steering.deadzone = v;
+      document.getElementById('wheel-dead-val').textContent = Math.round(v * 100) + '%';
+      saveControlMap();
+    });
+    ['gearUp', 'gearDown', 'drs', 'cam', 'reset'].forEach(k => {
+      document.getElementById('btn-map-' + k).addEventListener('click', () => startMappingListen(k));
+    });
+
+    window.addEventListener('gamepadconnected', e => {
+      lastDeviceSig = '';
+      refreshWheelDeviceChips();
+      if (e.gamepad) showToast(`🎮 USB #${e.gamepad.index} dikesan: ${e.gamepad.id.slice(0, 26)}`);
+    });
+    window.addEventListener('gamepaddisconnected', () => {
+      lastDeviceSig = '';
+      refreshWheelDeviceChips();
+    });
+
+    bindTouchHold('t-left', 'left');
+    bindTouchHold('t-right', 'right');
+    bindTouchHold('t-gas', 'gas');
+    bindTouchHold('t-brake', 'brake');
+    bindTouchHold('t-drs', 'drs');
+
+    document.getElementById('t-gup').addEventListener('pointerdown', e => {
+      e.preventDefault();
+      if (playerRacer) {
+        raceConfig.gearbox = 'manual';
+        document.getElementById('hud-gearbox-mode').textContent = 'MANUAL';
+        playerRacer.gear = Math.min(7, playerRacer.gear + 1);
+      }
+    });
+    document.getElementById('t-gdown').addEventListener('pointerdown', e => {
+      e.preventDefault();
+      if (playerRacer) {
+        raceConfig.gearbox = 'manual';
+        document.getElementById('hud-gearbox-mode').textContent = 'MANUAL';
+        playerRacer.gear = Math.max(1, playerRacer.gear - 1);
+      }
+    });
+    document.getElementById('t-reset').addEventListener('pointerdown', e => {
+      e.preventDefault();
+      if (playerRacer) { playerRacer.resetToTrack(); showToast('Kereta dikembalikan ke litar'); }
+    });
+
+    window.addEventListener('keydown', e => {
+      if (wheelModalOpen && mappingListen) {
+        if (e.code === 'Escape') {
+          e.preventDefault();
+          stopMappingListen();
+          return;
+        }
+        if (mappingListen.target !== 'steering') {
+          e.preventDefault();
+          if (mappingListen.target === 'gas' || mappingListen.target === 'brake') {
+            controlMap[mappingListen.target] = { type: 'key', code: e.code, invert: false };
+            showToast(`${mappingListen.target === 'gas' ? 'Gas' : 'Brek'} → Keyboard: ${e.code}`);
+          } else {
+            controlMap.buttons[mappingListen.target] = { type: 'key', code: e.code };
+            showToast(`Butang ${mappingListen.target} → Keyboard: ${e.code}`);
+          }
+          saveControlMap(); syncWheelModalLabels();
+          stopMappingListen();
+          return;
+        }
+      }
+      keys[e.code] = true;
+      if (gameState === 'racing' && !wheelModalOpen) {
+        const b = controlMap.buttons;
+        if (e.code === 'KeyC' || (b.cam && b.cam.type === 'key' && e.code === b.cam.code)) document.getElementById('btn-cam').click();
+        if (e.code === 'KeyL') document.getElementById('btn-line').click();
+        if ((e.code === 'KeyR' || (b.reset && b.reset.type === 'key' && e.code === b.reset.code)) && playerRacer) playerRacer.resetToTrack();
+        if ((e.code === 'KeyE' || (b.gearUp && b.gearUp.type === 'key' && e.code === b.gearUp.code)) && playerRacer && raceConfig.gearbox === 'manual') playerRacer.gear = Math.min(7, playerRacer.gear + 1);
+        if ((e.code === 'KeyQ' || (b.gearDown && b.gearDown.type === 'key' && e.code === b.gearDown.code)) && playerRacer && raceConfig.gearbox === 'manual') playerRacer.gear = Math.max(1, playerRacer.gear - 1);
+      }
+    });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+    buildGarageScene();
+    requestAnimationFrame(animate);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initApp);
+  } else {
+    initApp();
+  }
+})();
+</script>
+</body>
+</html>
+```
